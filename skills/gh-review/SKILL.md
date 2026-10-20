@@ -77,10 +77,17 @@ Do not invent an inline location to make the API accept a comment.
 1. If the PR has no assignee, ask the user whether to assign the author.
    If the PR is a draft, ask whether to mark it ready for review.
    Change neither without an answer.
-2. Use `.github/CONTRIBUTING.md` and `.github/pull_request_template.md` when
-   they exist to check the PR title and body against repository guidance.
-   Cross-check the PR summary against the actual diff. Comment on unsupported
-   claims and changes the summary omits.
+2. Check the target repository's contributing guide (including root
+   `CONTRIBUTING.md` or `.github/CONTRIBUTING.md`) and pull request template.
+   Repository guidance takes precedence. For either document that is absent,
+   use the skills repository's [contributing guide](../../CONTRIBUTING.md) or
+   [PR template](../../.github/pull_request_template.md) as the corresponding
+   default. Resolve these links from this skill's source checkout; if a default
+   is unavailable, report the missing guidance rather than inventing it.
+   Apply defaults only where they do not conflict with the target repository's
+   instructions. Do not copy the fallback files into that repository unless
+   asked. Cross-check the PR title and summary against the actual diff, and
+   flag unsupported claims or omitted changes.
 3. Read existing inline threads, review bodies, and PR comments first. Do not
    duplicate a concern that is already flagged; reply to its thread instead.
 4. Honor publication authority. A request to post comments authorizes them;
