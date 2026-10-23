@@ -44,7 +44,8 @@ Use the caller's or repository's conventions when given. Otherwise:
 Write for humans first, while preserving the technical detail an LLM needs to
 resolve the issue. Make feedback readable and scannable:
 
-- Lead with the requested change or question and a short, bold headline.
+- Lead with the requested change or question. Bold only the type label, not
+  the whole first line.
 - Explain the consequence in a short paragraph before supporting details.
 - Use blank lines, grouped bullets, and bold labels to separate evidence,
   affected cases, and requested validation. Use sections for longer comments.
