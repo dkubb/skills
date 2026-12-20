@@ -25,3 +25,16 @@
   fabricate placeholder output merely to make stdout non-empty.
 - Give errors that callers must handle differently their own distinct exit
   codes, so an embedding script can branch on the failure mode.
+
+## Downstream request budgets
+
+- A CLI that preflights downstream limits **MUST** distinguish their units and
+  scope from local resource caps and include every contributing input and
+  protocol overhead. A byte cap alone does not establish a token limit.
+- When exact measurement is unavailable, an explicitly chosen conservative
+  rejection policy **MAY** use a documented conversion and headroom. It **MUST**
+  identify itself as an estimate, acknowledge rejected otherwise valid requests,
+  and be tested with content of differing density. Do not present a threshold
+  measured on one input as a universal bound. Reject with actionable scope or
+  batching guidance rather than silently truncating content required by the
+  command's contract.

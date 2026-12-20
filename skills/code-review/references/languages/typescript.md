@@ -123,6 +123,29 @@
 - Use deterministic clocks and schedulers for timing, retry, and concurrency
   behavior. Do not make wall-clock sleeps the oracle.
 
+### Equality matchers in Jest and Vitest
+
+- Tests **SHOULD** use the strictest applicable matcher that passes for the
+  independently specified fixture and expected behavior. Under Hyrum's Law,
+  observable reference identity is part of that behavior even without a separate
+  documented promise. When the result is the expected fixture object or array,
+  use `.toBe(expected)`: `.toStrictEqual(expected)` would also accept a clone.
+- For structural comparisons against a separate expected object or array, tests
+  **SHOULD** prefer `.toStrictEqual` over `.toEqual`. It checks distinctions such
+  as missing properties versus explicit `undefined`, sparse arrays, and object
+  types. A newly allocated result does not require identity with an independently
+  constructed expected value. Verify the pinned framework's special-value
+  semantics (for example, `Error`) and add explicit prototype or field assertions
+  when its equality matcher ignores an observable distinction.
+- Preserve each observable distinction: a new array containing canonical objects
+  may need `.toStrictEqual` for its ordered contents and `.toBe` for each member.
+  Identity alone does not verify contents or detect mutation of the shared
+  expected object; assert required values independently. Tests **MUST NOT**
+  derive the expected value from the result or weaken a matcher merely to make a
+  changed behavior pass. A failure should expose the change so the reviewer can
+  deliberately accept it before weakening the assertion, rather than silently
+  changing behavior on which a caller may depend.
+
 ## Effect
 
 Effect is a conditional architecture option, not the TypeScript community
@@ -177,6 +200,8 @@ baseline and not a requirement for every TypeScript file.
 - [typescript-eslint typed linting](https://typescript-eslint.io/getting-started/typed-linting/)
 - [typescript-eslint shared configurations](https://typescript-eslint.io/users/configs/)
 - [Prettier installation and CI checks](https://prettier.io/docs/install.html)
+- [Jest equality matchers](https://jestjs.io/docs/expect#tobevalue)
+- [Vitest strict equality](https://vitest.dev/api/expect.html#tostrictequal)
 - [Effect rationale](https://effect.website/docs/getting-started/why-effect/)
 - [The Effect type](https://effect.website/docs/getting-started/the-effect-type/)
 - [Effect code-style guidelines](https://effect.website/docs/code-style/guidelines/)

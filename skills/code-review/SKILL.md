@@ -56,10 +56,11 @@ triggers:
 2. Open questions or estimates.
 3. A short change summary only after findings.
 4. More steps for tests or tools.
-5. If there are no findings and no questions, do not emit a review report.
-   Continue the task without more notes unless blocked. Only emit a review
-   report when there is a special condition such as tool failure,
-   rule change necessary, or when the user wants to see a report.
+5. If there are no findings and no questions, do not emit a review report
+   unless `daas` is also active (which requires stating scope reviewed, checks
+   performed, and remaining uncertainty), there is a special condition such as
+   tool failure or a necessary rule change, or the user wants to see a report.
+   Otherwise continue the task without more notes unless blocked.
 
 ## Tools
 
@@ -96,10 +97,11 @@ triggers:
   environment, ordering, or multiple tools, capture it in one deterministic
   repository wrapper. Keep the wrapper efficient by selecting only applicable
   work and reusing exact-state evidence according to this section.
-- **Advice:** Periodically mine the skill's repeated instructions and tool
-  sequences for wrapper candidates. Prefer wrappers that reduce tool calls,
-  token usage, and agent-managed steps while preserving the full check,
-  actionable failure output, and direct native-tool access for diagnosis.
+- **Advice:** When repeated instructions and tool sequences recur in real work,
+  mine them for wrapper candidates (without imposing a fixed audit cadence).
+  Prefer wrappers that reduce tool calls, token usage, and agent-managed steps
+  while preserving the full check, actionable failure output, and direct
+  native-tool access for diagnosis.
 - Before running an applicable gate, determine whether reliable evidence
   already shows that it passed for the exact state under review. Reuse evidence
   from the current session or CI only when it covers the same revision or
@@ -156,6 +158,12 @@ triggers:
    property tests for every smart constructor, serializer, emitter, output
    generator, deserializer, and parser. Require round-trip tests for each
    paired producer and consumer.
+   Apply the proof-first qualification in `references/testing.md`: verified
+   guarantees can replace tests for fully discharged obligations; retain tests
+   for the remainder and independently specify their expectations.
+   When responsibilities, dependencies, or state flows change, also load
+   [architecture review](references/architecture.md) for the functional core,
+   ports and adapters, events, domain vocabulary, and explicit transitions.
 4. When the target contains commits, load `git-review` and use it for commit
    boundaries, messages, ordering, exact-state gates, tree identity, and
    history repair. Keep code correctness and language-specific review here.
@@ -246,6 +254,8 @@ assume that a named repository wrapper already exists.
    update project guidelines during an actual review and keep them in a
    separate atomic commit. If the repo is not under the `dkubb` GitHub org,
    ask before you change project rules.
+   Record the convention in its owning skill reference and map its Jev coverage
+   under [cross-language requirements](references/core-principles.md#cross-language-requirements).
 4. Use the project's standard task-runner wrappers when they exist. If a
    wrapper is missing, run equivalent native commands when they can establish
    the required result. Do not block on wrapper availability alone; record

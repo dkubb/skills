@@ -39,10 +39,19 @@ appear in all capitals.
   non-mutating verification within the review scope. Follow `SKILL.md`'s
   authority rules for check-only modes, state-changing commands, and skipped
   gates.
-- When the user states code review preferences, record each one in the
-  owning reference module of this skill (the language file, `testing.md`,
-  `github-pr-comments.md`, `cli.md`, or this file) — never in a catch-all
-  log.
+- New or revised user review conventions **MUST** be recorded in their owning
+  reference module of this skill. When the repository or workflow adopts Jev,
+  map the convention in Jev during the same work (for example, in the adopted
+  Jev repository's `docs/questionnaire-coverage.md`), using an existing or new
+  question, a deterministic tool, manual review, or explicitly partial coverage;
+  do not create duplicate questions merely to record a mapping. A catch-all log
+  is not the rule's owner.
+- When running an on-demand or change-driven drift audit against an adopted Jev
+  suite, reviewers **MUST** compare the skill and Jev in both directions:
+  applicability, requirement strength, exceptions, and any question threshold
+  and calibration evidence. A mapping records the scope of automation; it is not
+  proof of correctness, complete coverage, or reliable detection. Preserve known
+  misses and unmapped or partial rules explicitly.
 - For setup docs, prefer CLI/API steps and capture the commands. Use the web UI
   only when no CLI/API exists.
 - Keep setup docs, commit sequences, and guides linear so each step builds on
@@ -102,6 +111,28 @@ appear in all capitals.
   principles have been weighed. Do not use preference as the primary reason
   for a change.
 
+## Claim and obligation integrity
+
+- Edited plans and contracts **MUST** remain consistent with applicable
+  normative requirements, reconcile them through an authorized decision, or
+  explicitly record an unresolved contradiction. Removing a citation does not
+  supersede a requirement; deleting a citation alone is not a violation.
+- Claims of current capability **MUST** retain still-applicable limitations.
+  Verify the cited consumer and delivered result before replacing a caveat with
+  a stronger claim. Fixtures and planned work do not establish production use.
+  An open task alone may be stale; accurate historical claims and actual
+  consumers are contrary evidence.
+- New obligations **MUST** account for existing implementations or proofs with
+  the same assumptions, inputs, and consumer boundary: reuse the owner or state
+  the remaining gap. Changed assumptions, new integration, and explicitly
+  independent derivations **MAY** justify new work. Similar names alone do not
+  prove duplication.
+- Proof obligations **MUST NOT** allow their promised conclusion to be supplied
+  as an unjustified premise. Trace assumptions to established inputs,
+  independent laws, or an explicitly conditional scope. Conditional lemmas and
+  transitive reuse of independently established equalities are legitimate; short
+  proofs are not defects.
+
 ## Constrain by default
 
 - Within the known contract, default every degree of freedom to its narrowest
@@ -115,6 +146,29 @@ appear in all capitals.
 - A constraint **MUST NOT** exclude behavior the real contract already
   requires. When evidence reveals a valid new case, widen intentionally to the
   smallest form that admits it.
+
+## Contract composition and constraint propagation
+
+- At each producer-consumer connection, the producer's guarantees **MUST**
+  establish the consumer's preconditions for every reachable call. Express known
+  durable invariants in types and transformation relationships in contracts or
+  dependent result types; **MUST NOT** discard established guarantees and rely on
+  callers to rediscover them.
+- In formally verified code, these connections **MUST** be proof obligations.
+  Carry established properties forward through each transformation. Trace unmet
+  consumer requirements backward to the nearest step that can establish them by
+  proof, domain-justified admission, or explicit handling of the unsupported case.
+  Verification exposes the obligation; it does not choose the domain policy.
+- Admission **MUST NOT** reject required valid inputs merely to satisfy a later
+  operation. A value may be valid in an intermediate state while a particular
+  transition is unavailable; represent and handle that distinction explicitly.
+- External guarantees **MUST** be established at ingress or identified as trusted
+  assumptions. A transformation **MUST** justify its output guarantees rather than
+  blindly carrying the input bounds forward.
+- Advice: for an unchanged value admitted in 1..10 and consumed in 2..20, the
+  missing case is 1. Narrow admission only if the domain permits it, handle 1
+  before the call, or model the unavailable transition. Admission in 1..10 already
+  satisfies a consumer accepting 0..20 and needs no repeated runtime validation.
 
 ## Incremental ratchets
 
@@ -265,7 +319,9 @@ appear in all capitals.
   direct, minimal expressions when no added clarity exists.
 - Fix small issues promptly ("no broken windows"); do not leave known
   problems behind.
-- Keep core logic pure; isolate side effects.
+- Core domain logic **SHOULD** be pure, with side effects coordinated at the
+  boundary. Apply [architecture review](architecture.md) when responsibilities,
+  dependencies, or state flows change.
 - Prefer explicit error types and clear failure messages.
 - Do not add placeholder `let` bindings. Use underscore parameters or handle errors.
 - Review all regex use (Rust strings, SQL, templates) with the same rigor.

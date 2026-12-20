@@ -94,6 +94,70 @@ generator construction and 80/20 bias, round-trip properties, and
 exploration vs validation — is owned by `property-based-testing.md`.
 This file owns test structure and the review requirements.
 
+## Independent test expectations
+
+- Derive test cases by reasoning from the intended domain contract. Tests **MUST**
+  independently encode concrete boundaries and expected outcomes; do not obtain
+  them from production constants, predicates, schemas, or generated declarations
+  that also control the implementation under test. An accidental implementation
+  change must not silently change its oracle too. This duplication is intentional.
+- For each constraint, exercise valid edges and the smallest violations while
+  keeping other constraints valid. Cover cross-constraint interactions separately.
+- Test-local constants and shared test generators are permitted when their meaning
+  is independently specified. Sharing those fixtures between implementations does
+  not permit either implementation to define the expected result.
+
+## Configuration fixtures
+
+- Tests **MUST** use configuration chosen to trigger specific code behavior.
+  Use minimal, test-owned fixtures and assert the resulting outputs and effects.
+- Tests **MUST NOT** couple fixtures or expected results to current production
+  configuration values. Do not pin deployed model selections, providers,
+  endpoints, weights, or predicate assignments. Ordinary configuration edits
+  **MUST NOT** require corresponding test changes.
+- For example, synthetic routes weighted 70/30 can exercise weighted selection
+  immediately below and at the 70% boundary. The test establishes how the router
+  interprets those weights without requiring any production model to use them.
+- Parser, loader, and integration tests **MUST** exercise the relevant real code
+  with controlled configuration fixtures. Preserve validation, boundary, failure,
+  and composition coverage without loading production configuration as the test
+  fixture or deriving expectations from it.
+- When replacing production-specific tests, preserve distinct code behaviors
+  with suitable fixtures. Reviewers **MUST NOT** report removal of assertions
+  about production configuration values as a coverage regression by itself or
+  demand their restoration under integration-coverage requirements.
+
+## Proof-first assurance and mutation economy
+
+- Prefer construction, type invariants, and verified contracts over runtime tests
+  for obligations they fully discharge. The test requirements below apply to
+  remaining unproved obligations. A valid result type alone does not prove the
+  correct value was computed; preserve relational and effect guarantees too.
+- Continually reduce retained tests as stronger verified guarantees replace their
+  complete obligations. Do not weaken specifications, exclude valid inputs, or
+  delete independent boundary evidence merely to reduce test count. Proofs are
+  conditional on their specification, assumptions, and trusted checking machinery.
+- Aim for complete relevant mutation detection. Every retained runtime test must
+  kill at least one relevant non-equivalent mutation. Prefer tests that kill more
+  mutations of one coherent behavior. Minimize the test set within each assurance
+  scope while retaining required contract, boundary, and regression witnesses.
+- Compare per-test kill sets. Overlap across component and composition scopes can
+  be intentional defense in depth; do not merge unrelated behaviors into omnibus
+  tests. When available mutation operators cannot express a real defect that a
+  witness detects, surface the evidence gap explicitly rather than silently
+  deleting the witness or treating the exception as settled (DAAS leaves this
+  evidence bar unresolved).
+- Report proof-rejected mutants separately from runtime kills, equivalents,
+  survivors, ordinary compilation failures, uncovered code, and harness errors.
+  A compilation failure is not automatically an invariant rejection. Unsupported
+  mutation operators leave an explicit evidence gap, not a fabricated success.
+- Prefer trait/interface-based doubles with shared observable contracts. Where
+  feasible, exercise the same independently specified examples, property
+  generators, and assertions against the double and real implementation, and
+  verify common invariants and pre/postconditions. A shared signature is not
+  behavioral parity; sampled agreement is not a universal proof. Explicit fault
+  injection and limited simulations must state their intended differences.
+
 ## Boundary transformations and property tests
 
 - Prefer smart constructors for domain types with invariants.
@@ -141,8 +205,10 @@ This file owns test structure and the review requirements.
   - Do this even for simple rules like `>= 1` to catch spec drift.
   - Property tests explore the interior of the state space; generator
     construction is owned by `property-based-testing.md`.
-- Treat observable behavior as contractual (Hyrum’s Law). If behavior changes,
-  tests **MUST** fail so the change is explicit.
+- Treat observable code behavior for fixed test inputs and configuration as
+  contractual (Hyrum’s Law). If that behavior changes, tests **MUST** fail so the
+  change is explicit. Apply the configuration-fixture rules above when
+  distinguishing code behavior from production configuration choices.
 - When a review finds a test issue, search for similar patterns and fix them.
 - Backfill integration tests for user-visible behavior changes and I/O
   boundary contracts.
@@ -161,3 +227,21 @@ Use tool output when available. Otherwise, review against the intent.
   - NPath complexity per test: ≤ 2.
   - ABC counts per test: A, B, C ≤ 2 each.
   - Decision density per test: ≤ 0.15.
+
+## Discriminating evidence and valid structures
+
+- A check credited with demonstrating a mechanism's effect **MUST** distinguish
+  a concrete violation of that effect. Identify a wrong implementation that
+  would pass before reporting insensitivity. Construction proofs, shape pins,
+  and explicit baseline checks **MAY** establish narrower guarantees without
+  redundant tests. Missing mutation logs alone do not establish failure.
+- A negative control credited with protecting one refusal rule **MUST** isolate
+  that rule, observe an attributable reason, or be supported by separate
+  controls. An unrelated refusal can mask its removal. Multi-fault fixtures
+  **MAY** test precedence and interactions, but do not alone establish each
+  refusal condition.
+- Structural assertions **MUST** preserve arrangements permitted by the
+  governing contract, including relationship direction and completion
+  obligations. Cite a concrete rejected valid arrangement. An explicit
+  supported-subset policy **MAY** restrict the domain; today's passing fixture
+  does not establish that policy.
