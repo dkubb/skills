@@ -46,12 +46,14 @@ state might be reachable and the test missing. Sampled property tests are not
 exhaustive proofs; mutation scores do not establish behavior outside the
 exercised scope. Speculative bit-flip defenses are not a default requirement.
 
-Keep Lean and Rust assurance local to their artifacts. A theorem about the Lean
-model does not kill a Rust mutant: Rust construction and types must make the
-change impossible, or Rust tests must detect it. An executable Lean
-implementation would need its own checks too. Differential agreement adds
-another dimension of evidence and never replaces required unit, property,
-mutation, or system checks. Properties derived from the model help check the
-translation, but testing does not transfer a proof to Rust.
+Keep assurance local to each artifact rather than assuming proof in one layer
+substitutes for checks in another. For example, a theorem about a formal model
+(such as Lean) does not kill a mutant in an executable implementation (such as
+Rust): the implementation's construction and types must make the change
+impossible, or its own tests must detect it. An executable formal model needs
+its own checks too. Differential agreement adds another dimension of evidence
+and never replaces required unit, property, mutation, or system checks.
+Properties derived from a model help check translation, but testing does not
+transfer a proof to the implementation.
 
 [related-1]: ./preserve-an-unchanged-oracle-during-refactoring.md

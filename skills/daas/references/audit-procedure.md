@@ -54,8 +54,10 @@ guidance with their locations, evidence, and reasons the principles apply.
 Challenge them using the procedure above; keep unverified claims unresolved.
 
 A demonstrated violation blocks approval, even if another review skill reports
-no blocker. Resolve it through a fix or an acceptable, case-specific explanation
-from the user or LLM. The explanation must state the intent, address the
+no blocker. Resolve it through a fix or an acceptable, case-specific explanation.
+Either the user or an LLM may propose the explanation, but acceptance requires
+an external witness (the user or an independent reviewer, never self-approval by
+the authoring harness). The explanation must state the intent, address the
 principle's purpose, and account for the trade-offs and consequences. Establish
 its factual premises before accepting it as an
 [intentional exception](./be-intentional-including-when-making-exceptions.md).

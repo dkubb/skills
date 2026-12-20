@@ -8,9 +8,9 @@ its own correctness.
 
 Before asserting a falsifiable claim as fact, attempt to disprove it and establish
 evidence sufficient for its exact strength and scope. When verification is
-possible, perform it; identify any claim that remains unverified as unresolved. Reserve
-confidence assessments for opinions and judgments, explain their basis, and keep
-their factual premises subject to the same evidence requirement.
+possible, perform it; identify any claim that remains unverified as unresolved.
+Reserve confidence assessments for opinions and judgments, explain their basis,
+and keep their factual premises subject to the same evidence requirement.
 
 Verify that meaning survives translation from human intent through
 specifications, representations, runtime behavior, and public effects. Correct

@@ -4,7 +4,15 @@ description: Apply Dan Kubb's engineering judgment to software design, implement
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-10-v1"
+  version: "2026-10-v2"
+triggers:
+  - "daas"
+  - "dkubb as a skill"
+  - "Dan's principles"
+  - "Dan Kubb's principles"
+  - "engineering principles"
+  - "core principles"
+  - "align with daas"
 ---
 
 # dkubb as a skill
@@ -32,8 +40,9 @@ metadata:
 
 - For audits and code reviews, follow the [audit procedure](./references/audit-procedure.md).
 - When `code-review` or `git-review` also applies, follow its required checks and
-  output order; include principle-based findings within that report and apply
-  the audit procedure's approval rule.
+  output order; include principle-based findings within that report, apply the
+  audit procedure's approval rule, and still report reviewed scope, checks run,
+  and remaining uncertainty even when no findings remain.
 - Load the linked explanations for principles relevant to the decision,
   including their qualifications and exceptions.
 
