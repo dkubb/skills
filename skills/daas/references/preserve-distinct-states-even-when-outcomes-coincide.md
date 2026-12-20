@@ -58,12 +58,13 @@ it is I/O. Pending work and recorded results can compose into observable state
 machines.
 
 An intent without a result means outcome unknown; it establishes neither success
-nor failure, nor whether an attempt occurred. In the non-idempotent notification
-case, Dan would retain the pattern and avoid automatic retry. Critical uncertain
-effects stop unsafe dependent progression while reconciliation seeks external
-evidence. Record or backfill only the result that evidence establishes: “no
-corresponding record observed” must not become “never attempted.” Reconciliation
-itself can use the same pattern when its activity must be observable, so failure
-of the recovery mechanism does not look like absence of work. Prefer idempotent
-effects where possible; recording a lifecycle does not itself make retries safe.
-Claiming, locking, and provider-specific recovery belong in skills.
+nor failure, nor whether an attempt occurred. For a non-idempotent external
+effect such as sending a notification, retain the intent/result record and avoid
+automatic retry. Critical uncertain effects stop unsafe dependent progression
+while reconciliation seeks external evidence. Record or backfill only the
+result that evidence establishes: “no corresponding record observed” must not
+become “never attempted.” Reconciliation itself can use the same pattern when
+its activity must be observable, so failure of the recovery mechanism does not
+look like absence of work. Prefer idempotent effects where possible; recording
+a lifecycle does not itself make retries safe. Claiming, locking, and
+provider-specific recovery belong in skills.

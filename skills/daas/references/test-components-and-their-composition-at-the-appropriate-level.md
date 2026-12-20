@@ -2,7 +2,7 @@
 
 Isolate I/O behind a concrete test seam when useful. Test the adapter and core
 separately over their typed contracts, then use integration and deterministic
-simulation to investigate composed behavior and faults.
+simulation testing (DST) to investigate composed behavior and faults.
 
 Local input exploration and system sequences answer different questions. I/O
 boundaries have repeatedly been important sources of failures in Dan's
