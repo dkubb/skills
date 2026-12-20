@@ -1,6 +1,8 @@
 # Property-Based Testing Strategy
 
-Every smart constructor, serializer, emitter, output generator, deserializer,
+For obligations not discharged by verified guarantees as specified in
+`testing.md` (Proof-first assurance and mutation economy), every smart
+constructor, serializer, emitter, output generator, deserializer,
 and parser requires focused boundary unit tests and property-based tests. Write
 the boundary unit tests first, then add property tests in exploratory mode.
 
@@ -150,3 +152,11 @@ generators from the generator section above.
 
 When deterministic simulation (madsim-style) is available, use it to
 reproduce rare cases (see `determinism.md`).
+
+## Independent generator specifications
+
+Follow `testing.md` (Independent test expectations): domain bounds and expected
+outcomes must be specified independently of production constants and predicates.
+Deriving a test grammar programmatically from the implementation's admission
+schema does not supply an independent oracle. Shared test-local strategies can
+exercise real and substitute implementations against the same contract.
