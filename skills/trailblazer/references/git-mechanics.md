@@ -233,14 +233,15 @@ Defenses, all of them:
   in the tracked gate configuration), and the enforced gate condition
   (raw count is at most the approved debt — expressed by setting the
   fail-uncovered thresholds to exactly the debt). Debt is shrink-only
-  and zero is the target. Gate each test class separately — unit-only
-  and property-only runs, each with its own debt — so neither class
-  can mask the other's oracle holes. The per-commit INDUCTIVE
+  and zero is the target. Unit boundary tests and property exploration
+  complement each other over the admitted domain; measure combined
+  applicable execution coverage unless a repository explicitly chooses
+  separate per-class budgets to catch oracle holes. The per-commit INDUCTIVE
   guarantee is set-membership: every uncovered item appears in the
-  era's enumerated debt, checked per metric and per test class. The
-  numeric threshold — raw count at most the era-graded debt, held at
-  the exact current edge — is the fast automatic proxy, but alone it
-  admits swaps (an approved item gains coverage while an unapproved
+  era's enumerated debt, checked per metric (and per test class when
+  separately budgeted). The numeric threshold — raw count at most the
+  era-graded debt, held at the exact current edge — is the fast automatic
+  proxy, but alone it admits swaps (an approved item gains coverage while an
   item loses it; the count never moves), so diff the uncovered-item
   set against the enumeration whenever the coverage report changes.
   A touched-functions-only check is weaker still — a test-only

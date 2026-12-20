@@ -53,12 +53,13 @@ completeness is another lane's job.
   become gated input. `git write-tree` captures the staged tree, and
   comparing it to `HEAD^{tree}` after the commit catches a hook
   rewriting the commit — on mismatch, re-gate `HEAD` before rebasing.
-  Never publish a commit whose exact tree the gates have not seen. The fixer pass is not a checker: `clippy --fix`
-  exits 0 even when unfixable denied lints remain, so the plain lint
-  pass must gate the commit. A lint needing more than a quick fix gets an expect only
-  where the repository's lint policy authorizes reasoned expects; the
-  expect carries its reason, and anything suppressed this way is
-  reported as named debt for the backfill lanes, never silently
+  Never publish a commit whose exact tree the gates have not seen. The fixer
+  pass is not a checker: `clippy --fix` exits 0 even when unfixable denied
+  lints remain, so the plain lint pass must gate the commit. A lint needing
+  more than a quick fix gets an expect only where the repository's lint policy
+  authorizes reasoned expects; the expect carries its reason plus an explicit
+  temporary-quarantine deadline or fold-gate expiry, and anything suppressed
+  this way is reported as named debt for the backfill lanes, never silently
   neutralized.
 - Rebase onto the true branch after every commit. Trivial conflicts:
   resolve inline. Judgment conflicts: abort, mark the lane diverged in
@@ -96,13 +97,13 @@ fixup.)
   The `--no-*` pins matter: inherited `rebase.autoSquash` would make
   this pass fold fixups it has no authority over, and
   `rebase.updateRefs` can drag other refs along (see git-mechanics).
-
 - On a failure the rebase stops at the offending commit: make the
   smallest fix, record it right at the stop with
-  `git add --all && git commit --fixup=<target-oid>` (it rides
-  adjacent to its target through the rest of the pass), then
-  `git rebase --continue` — the rescheduled exec re-runs the gate over
-  the fix and proves it. Target the commit the correction
+  `git add --all && git commit --fixup=<target-oid> -m "<concise body>"`
+  (including a concise body explaining what the fixup corrects and why,
+  matching `git-review`, while riding adjacent to its target through the
+  rest of the pass), then `git rebase --continue` — the rescheduled exec
+  re-runs the gate over the fix and proves it. Target the commit the
   semantically belongs to (see git-mechanics). `--fixup` takes an
   OID, but autosquash later routes by subject — a duplicate subject
   among eligible targets is itself a finding; repeated `fixup!`
@@ -127,11 +128,12 @@ fixup.)
 
 Mission: pay slow-gate debt without touching the fast lane.
 
-- Coverage: two independent debts, each iterated until the raw
-  uncovered count is within its approved debt — once under unit tests
-  alone, once under property tests alone — so neither class borrows
-  coverage from the other (counts per the contract in git-mechanics;
-  zero debt is the destination for both). Prefer real behavioral tests via the
+- Coverage: track raw uncovered counts against approved debt (counts per the
+  contract in git-mechanics; zero debt is the destination for full applicable
+  execution coverage). Treat unit boundary tests and property exploration as
+  complementary over the admitted domain rather than forcing both suites
+  independently to hit zero uncovered items unless the repository explicitly
+  adopts separate per-class budgets. Prefer real behavioral tests via the
   repository's fault-injection idioms (command shims with call
   counters, fifo write failures, permission children, fabricated state
   directories); restructure genuinely dead branches away rather than
@@ -170,7 +172,6 @@ coordinator to advance to; see git-mechanics.)
   `scripts/validate-todo` sequence editor (fail-closed; `-i` form
   mandatory — see git-mechanics) — after the fold, the original
   target OIDs no longer exist to check.
-
 - Era-adaptation: a fixup that presupposes later structure (a field, a
   module layout) is adapted to the commit's own era; the later commit
   that introduced the structure absorbs the rest. The final folded
