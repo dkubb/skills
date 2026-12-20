@@ -10,9 +10,10 @@ restarts, deploys, and language rewrites. `CHECK`, `NOT NULL`, foreign
 keys, and constraint triggers are the type system that survives every
 code release. A row that the schema accepts is a row every future
 consumer must handle, so the schema is the strictest place to spend the
-state-space-minimization budget. Accept it back from the world only
-through the narrowest column types the boundary can prove, and let the
-trusted boundary be the database engine itself, not application code.
+state-space-minimization budget. Enforce invariants at the database engine
+boundary through narrow column types and constraints, while keeping independent
+boundary parsing in application code when reading rows back across the storage
+trust boundary.
 
 ## Domains as branded primitives
 

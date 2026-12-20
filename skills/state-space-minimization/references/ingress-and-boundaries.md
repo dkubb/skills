@@ -26,9 +26,13 @@ the ingress narrowing layer.
 
 ## Parse at the boundary
 
-At every ingress, parse to the narrowest type the boundary can prove.
-*Parse, don't validate*: parsing returns a typed proof; validation
-returns a boolean and discards the proof.
+At every ingress, parse to the narrowest **admission** type the boundary can
+prove without rejecting legitimate multi-consumer or intermediate states.
+Separate initial admission guarantees (what makes a value legitimately exist)
+from consumer-specific refinements (stronger guarantees applied when a
+particular consumer requires them, such as a verified-for-purchase state after
+an async check). *Parse, don't validate*: parsing returns a typed proof;
+validation returns a boolean and discards the proof.
 
 Boundaries to audit:
 
@@ -86,9 +90,9 @@ counterpart to "parse, don't validate."
 ## Restructure data to remove the constraint
 
 When stacked refinements explode
-(`NonEmpty AND Sorted AND AllPositive AND Unique`), the answer is often *not* more refinement
-machinery. It is restructuring the representation so the constraint
-disappears.
+(`NonEmpty AND Sorted AND AllPositive AND Unique`), the answer is often *not*
+more refinement machinery. It is restructuring the representation so the
+constraint disappears.
 
 Examples:
 

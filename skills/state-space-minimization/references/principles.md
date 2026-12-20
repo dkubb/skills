@@ -400,20 +400,30 @@ forget to enforce checks.
 `ratchet.md` is the deep module, including the rules for when a
 threshold may move the other way.
 
-## Match representation to use pattern
+## Discover invariants actively
 
-A program is a set of transformations between values. Each
-transformation creates an intermediate state, and the runtime
-state space is the union of every state the program passes
-through. The six operations above narrow the **static** state
-space — what each type can represent at any given point. This
-section narrows the **trajectory** — what the program actually
-passes through during execution.
+Before narrowing a representation, actively discover the domain's constraints
+rather than assuming the initial prompt lists them all:
 
-Choose the representation whose operations match the program's
-use pattern. Each transformation needed to make the data usable
-is one intermediate state in the trajectory; eliminating the
-transformation eliminates the state.
+1. Inspect each field individually for bounds, syntax, and nullability.
+2. Inspect pairs and larger subsets of fields for genuine cross-field
+   predicates, minimizing each predicate to its necessary fields.
+3. Record independence explicitly when fields truly vary independently; pairwise
+   independence does not rule out higher-order constraints.
+
+## Match representation to use pattern (after modeling domain meaning)
+
+Domain meaning comes before machine-friendly layout. First represent all
+required domain states and as few invalid states as possible, keeping
+authoritative storage, domain types, and use-specific projections distinct so
+one consumer's access pattern is not imposed on every layer.
+
+Once domain meaning is clear — and within a layer or projection where a
+measured requirement or zero-cost domain-equivalent choice applies — choose the
+representation whose operations match the program's use pattern while preserving
+every domain guarantee. Each unnecessary transformation creates an intermediate
+state in the runtime trajectory; eliminating the transformation eliminates the
+state.
 
 The heuristic:
 
@@ -451,17 +461,17 @@ the narrow form directly with zero intermediates. Same idea as
 Haskell stream fusion, Rust iterator chaining (which fuses by
 design), or any "build it in one pass" idiom.
 
-The composition: **match representation to use pattern first;
-fuse whatever transformations remain.**
+The composition: **model domain meaning first; then match each layer's or
+projection's representation to its use pattern and fuse whatever
+transformations remain.**
 
 The same insight appears under other names in adjacent
 literatures — *data-oriented design* (memory layout matched to
 access pattern), *purely functional data structures* (Okasaki's
 "the structure whose operations are the operations you need"),
-*stream fusion* (collapse pipelines into single passes). All
-converge on the same rule: representation choice is driven by
-use pattern, not by what the data looked like at ingress or what
-is idiomatic in isolation.
+*stream fusion* (collapse pipelines into single passes). Apply these
+optimizations without collapsing authoritative domain distinctions or adding
+layout complexity before a real requirement justifies it.
 
 ## Burndown priority: infinities first
 

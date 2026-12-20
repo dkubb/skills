@@ -60,21 +60,23 @@ First identify the metric's enforcement direction. Never infer strictness from
 the word "threshold" alone:
 
 - A **ceiling** admits `actual <= ceiling`; lowering it is tighter. Examples
-  include uncovered items, complexity, function length, and dependency count.
+  include uncovered items, surviving mutants, complexity, and dependency count.
 - A **floor** admits `actual >= floor`; raising it is tighter. Examples include
-  mutation score and assertion density.
+  assertion density and static-check strictness levels.
 - A non-numeric setting still has an explicit strength order. For example,
   enabling another compatible lint is tighter than leaving it disabled.
 
-Every metric then carries two values, both required:
+Every metric carries a required **enforced bound** (plus provenance: artifact,
+environment, measurement scope, and limits) and an optional **aspirational
+bound**:
 
-- **Enforced bound** — the value CI currently enforces. Set it at the *exact
-  edge of current state* so any regression trips the check immediately. The
-  bound is never loose; a 100-line ceiling when the current worst is 70 is
-  wrong because it permits 30 lines of backsliding.
-- **Aspirational bound** — a target tighter than the enforced bound. New code
-  aims here; existing code burns down toward it over time.
-  Aspirational becomes the new enforced bound once the codebase reaches it.
+- **Enforced bound** — the value CI currently enforces, set at the *exact edge
+  of measured state* so accidental regression trips the check immediately. For
+  example, setting an uncovered-branch ceiling to 10 when the current count is
+  4 permits 6 branches of silent backsliding.
+- **Aspirational bound** (optional) — a target tighter than the enforced bound
+  when burning down toward a known destination. New code aims here; existing
+  code burns down toward it over time until the enforced bound reaches it.
 
 For an existing project, the enforced bound starts at the exact current value.
 A stricter community baseline is an aspirational bound until the code reaches
@@ -97,30 +99,34 @@ applied to project configuration.
 - Keep the bound at the exact edge of current state — not loose,
   not arbitrary — so any backslide trips the check immediately.
 - As individual hotspots are addressed and the range narrows, the
-  bound tightens in lockstep. A PR that brings the worst function from 70
-  lines to 50 lowers its ceiling to 50. A PR that raises mutation score from
-  70 to 80 raises its floor to 80.
-- Aspirational targets are promoted to enforced bounds over time as the
+  bound tightens in lockstep. A PR that burns uncovered lines down from 14 to 6
+  lowers the uncovered-line ceiling to 6. A PR that eliminates surviving
+  mutants from 5 to 2 lowers the live-mutant ceiling to 2.
+- Aspirational targets, when declared, are promoted to enforced bounds as the
   codebase reaches them.
 
-The mental model: the bound is a vise. Each turn tightens it in the metric's
-declared direction; no mechanism loosens it. Hotspots get burned down then
-locked in by the next turn of the vise.
+The mental model: the bound protects demonstrated improvements against
+accidental regression. Hotspots get burned down and locked in by tightening the
+bound, while deliberate reversal remains possible with sufficient contrary
+evidence and an explicit decision (see § "Weakening a threshold").
 
 ## What to threshold
 
-Every metric that admits a quantitative bound is a candidate. The
-discipline is to **measure each metric in isolation** so each axis
-can be optimized and ratcheted independently. Multidimensional
-tradeoffs become tractable when each dimension has its own number.
+Every metric that measures a real quality axis — not a proxy that harms local
+understanding — is a candidate. The discipline is to **measure each metric in
+isolation** so each axis can be optimized and ratcheted independently.
+Multidimensional tradeoffs become tractable when each dimension has its own
+number.
 
 Common metrics worth tracking:
 
-- Function length, line length, file length
-- Cyclomatic and cognitive complexity
+- Cyclomatic and cognitive complexity (not raw function line count — function
+  length alone does not decide whether to extract, and ratcheting line counts
+  downward incentivizes passthrough sprawl)
 - Argument count, indentation depth
-- Test coverage (statement, line, region, branch, MCDC)
-- Mutation score
+- Uncovered item counts (statement, line, region, branch, MCDC — prefer
+  absolute uncovered counts over percentages)
+- Surviving mutant count
 - Assertion density
 - Dependency count and depth
 - Type-system strictness flags (e.g., `noImplicitAny`,
@@ -168,13 +174,19 @@ never relaxes a threshold on its own initiative. If a threshold
 blocks legitimate work, surface the conflict and let the user
 decide.
 
-When a weakening is approved, document the reason. The reason is
-usually a constraint that forced the relaxation (a specific
-legacy file, an external integration that the threshold cannot
-yet accommodate, a deliberate trade-off). When the constraint no
-longer applies, the threshold can be re-tightened. Each
-documented weakening is an outstanding ratchet opportunity, not a
-permanent state.
+When a weakening or exception is approved, record its reason, scope, and
+category rather than collapsing all exceptions into one bucket:
+
+- **Permanent applicability exception** — the rule genuinely does not fit this
+  case; document why (no routine expiry).
+- **Temporary quarantine** — a contained blocker warrants temporary relief;
+  attach a mechanical deadline that automatically restores hard failure.
+- **Shrinking allow-list** — inherited migration debt tracked as a finite
+  enumerated list that may only shrink.
+
+Ratchet demonstrated improvements, not immutable conclusions: sufficient
+contrary evidence and an explicit decision justify revising or reversing a
+threshold.
 
 This is the project-tooling instance of the weaken-before-
 strengthen asymmetry in `principles.md` § "Weaken before
@@ -230,13 +242,12 @@ the project is committed to reaching.
 - `commits.md` § "Atomicity" — explains why commit diff size is a
   superlinear review signal rather than a ratcheted threshold.
 - `testing.md` § "Coverage is structural; biasing is the draw
-  distribution" — the 100% target-function coverage rule is the
-  aspirational target at this level; the project's current
-  coverage is the enforced bound.
+  distribution" — zero uncovered items in the applicable scope is the
+  destination; the project's current uncovered count is the enforced bound.
 - `documentation.md` § "The dominant failure mode is drift" — the
   same forcing-function thread, applied to prose claims rather
   than tooling configuration.
-- `defensive-code.md` — once a threshold catches regressions of a
-  given invariant, defensive code that guarded against that
-  regression becomes deletable; the threshold is the upstream
-  narrowing.
+- `defensive-code.md` — once a static or compile-time check eliminates an
+  invariant violation within the same trust boundary, redundant intra-boundary
+  defensive code becomes deletable; CI thresholds do not remove runtime trust
+  boundaries.
