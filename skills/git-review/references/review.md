@@ -1,85 +1,120 @@
 # Git history review
 
-Review a history at two scales: each commit as a deployable transformation,
-then the range as an ordered composition. A green final tree cannot excuse a
-broken, non-atomic, or misleading intermediate commit.
+Review history at two scales: every individual commit as a standalone
+deployable transformation, and the entire range as a canonically ordered
+composition. Apply the **deploy-one-a-day test**: if a multi-commit branch were
+deployed one commit per day, the system must continue working every day
+with no breakage, no regressions, and no later commit required to
+"unbreak" an earlier one. A green final tree never excuses an oversized,
+misclassified, broken, regressive, or misordered intermediate commit.
 
-## Target
+## 1. Pin Target and Collect Deterministic Evidence
 
-- Resolve the base and head before reviewing.
-- Record the exact head SHA. Do not silently follow a moving branch.
-- Review every commit in `BASE..HEAD`, including fixups and merge commits.
-- For a skeleton-plus-fixup workflow, review from the skeleton through the
-  latest fixup. Do not inspect only the newest commit.
-- Read the aggregate diff for intent, then read each parent-to-commit diff for
-  ownership and atomicity.
-- Include staged, unstaged, and untracked files only when the user asks to
-  review a candidate commit or the working tree affects the claimed state.
+1. Resolve base and head; record the exact head SHA (never follow a
+   moving branch).
+2. Inspect every commit in `BASE..HEAD`, including `fixup!`, `squash!`,
+   merge, revert, and WIP commits. For a skeleton-plus-fixup chain, audit
+   from the skeleton through the newest fixup.
+3. Read the aggregate diff for overall intent, then inspect **every**
+   individual parent-to-commit diff (`git show <sha>`) for atomicity,
+   verb accuracy, and ownership. Include working-tree changes only when
+   reviewing an uncommitted candidate or when they affect claimed state.
+4. Collect mechanical facts before semantic judgment:
+   - Commit SHA, parent(s), subject, changed files, added/deleted line
+     counts, and tree hash (`skill git-review tree-hashes`).
+   - Message syntax (`skill git-review check-messages`).
+   - Committer date ordering (`skill git-review check-dates`).
+   - Exact-state gate evidence already recorded for each commit tree.
 
-## Deterministic evidence
+### Date and metadata rules
 
-Collect mechanical facts before semantic judgment:
+- The resolved base parent is exempt from committer date ordering: a
+  rebased branch commit may predate a newer base without rewriting dates.
+  For merge commits, still check every non-base parent.
+- Author dates record authorship and need not be ordered.
+- Prefer matching author and committer names and timestamps by retaining
+  the original author identity and timestamp — never substitute the
+  reviewer's identity or the current wall-clock time. Advance dates only
+  by the smallest strictly later timestamp when a non-base parent
+  requires it. Metadata equality is a preference, not a check failure.
 
-1. Resolve the base and target commits.
-2. Record each commit's subject, parent, changed files, diff size, and tree.
-3. Check canonical message form.
-4. Check committer date order against parents other than the resolved base.
-   Record author dates without requiring chronological order.
-5. Identify `fixup!`, `squash!`, merge, revert, and WIP commits.
-6. Record exact-state gate evidence for each commit.
+### Mechanical checks are never sufficient
 
-The base parent is exempt from committer date ordering. A branch commit may
-predate a newer base after rebasing; that alone is never a reason to rewrite
-its author or committer date. For a merge commit, still check every other
-parent. Author dates record authorship and need not follow parent dates.
+`check-messages` and `check-dates` check syntax and timestamps only. They
+cannot verify atomicity, verb accuracy, splitting, ordering, or test
+coverage. Never treat green CLI output as a clean review.
 
-Prefer matching author and committer names and dates. When aligning them,
-keep the original author identity and timestamp; do not substitute the
-reviewer's identity or the current time. Advance both dates only when a
-non-base parent requires it, using the smallest strictly later timestamp.
-A newly selected base must not trigger a timestamp bump. Metadata equality
-is a preference, not an additional date-check failure condition.
+## 2. Per-Commit Audit
 
-Mechanical checks can reject invalid syntax or metadata. They cannot prove
-that a commit is one transformation, that its verb describes the diff, or
-that its tests and gates are sufficient.
+Run all five checks below on **every** commit in `BASE..HEAD`.
 
-## Per-commit review
+### A. Hunk-Verb Audit and Hard Split Triggers
 
-For each commit, answer these questions in order.
+Do not ask in the abstract "is this commit atomic?" Perform this concrete
+inventory instead:
 
-### Atom
+1. List every changed unit in `git show <sha>` (files, public symbols,
+   private helpers, tests, lint/format edits, config, CI, docs, deps).
+2. Independently classify **each unit** using the 8-step decision tree
+   and surface table in `atomic-changes/references/commits.md`. Ignore
+   the commit's existing subject verb while classifying.
+3. Apply the **Hard Split Triggers** — any hit requires a finding plus
+   the exact proposed sub-commits (verb, summary, units, gate alone):
+   - **Multi-verb diff:** units map to ≥2 verbs (e.g., `Remove` dead code
+     and `Refactor` helper, `Move` file and `Rename` symbol, or lint
+     `Fix` and `Change`) → **Blocker**. Split by verb.
+   - **Code + tests in a `Refactor`:** both implementation and tests
+     changed → **Blocker** if claimed as `Refactor`. Split into two
+     commuting `Refactor` commits (either order passing gates) or
+     reclassify as `Change`.
+   - **Independent components or splittable chain in one commit:** map
+     dependency edges across all components, public symbols, endpoints,
+     CLI commands, or behaviors in the commit. Split interdependencies
+     apart so dependencies precede dependents, down to the smallest unit
+     that does not cause breakage or a regression. **Two independent
+     components must never appear in the same commit**, and any
+     dependency chain whose leaves pass gates alone must be peeled
+     dependency-first → **Blocker** unless proven indivisible (e.g.,
+     trait + sole impl, type + smart constructor, mutually recursive
+     functions, schema + generated API).
+   - **Mixed pre-existing cleanup:** pre-existing lint/format fixes mixed
+     with behavior changes → **Major**. Extract preceding standalone
+     `Fix`.
+   - **Size-signal pressure test (`>50` changed lines):** follow the
+     signal bands in `atomic-changes/references/commits.md`. Explicitly
+     attempt at least one dependency-closed subset split and state which
+     gate or semantic invariant fails if split; if a coherent
+     transformation splits cleanly with all gates green, split it.
+   - **Hard do-not-split floor (tests stay with behavior):** never
+     propose splitting direct tests out of an `Add`, `Change`, or `Fix`
+     commit. Only `Refactor` keeps code and tests in separate commits.
 
-- What externally visible symbol, behavior, schema object, configuration
-  surface, documentation claim, or test contract does the commit change?
-- Is there exactly one semantic action verb?
-- Can any dependency-closed subset stand alone and pass its relevant gates?
-  If yes, the commit is not maximally atomic.
-- Would splitting below the proposed boundary break compilation, behavior,
-  deployability, or a relevant gate? If no, justify why the smaller unit was
-  not retained.
-- For an `Add`, does each independent public symbol have its own commit and
-  direct tests?
-- For a `Refactor`, did code or tests remain untouched as the oracle? If both
-  changed, classify it as `Change` or split it.
+### B. Verb Accuracy and Message Form
 
-### Message
+Compare the commit's subject verb against the diff-derived verb(s):
 
-- Does the subject use one allowed semantic verb?
-- Does that verb match the actual transformation?
-- Is the summary imperative, simple, and free of `and` or `or`?
-- Does the body explain why the commit exists without repeating the diff?
-- Are action lines canonical when the body makes multiple observations?
-- For a fixup, does its message follow the fixup rules below?
+- Does the subject verb match what the diff actually does (not the PR's
+  overall goal)? Flag chronic misclassifications explicitly:
+  - Behavior/default/contract shift mislabeled `Fix` → `Change`.
+  - Dead-code deletion mislabeled `Refactor` → `Remove`.
+  - Path move or symbol rename mislabeled `Refactor` → `Move` / `Rename`.
+  - Public signature/visibility change or code+test edit mislabeled
+    `Refactor` → `Change` (or split).
+  - New dependency mislabeled `Upgrade`, or new test coverage mislabeled
+    `Refactor` → `Add`.
+  - Branch-introduced bug fix labeled standalone `Fix` → `fixup!` / fold
+    into owning commit.
+- Is the subject imperative, ≤72 chars, free of conventional prefixes,
+  free of `and`/`or`, and without a trailing period?
+- Does the body wrap at 72 chars, omit `What:`/`Why:`/`How:` labels,
+  explain why without parroting the diff, and use canonical
+  `- <Verb> <reason>.` action lines when making multiple points?
 
 #### Fixup messages
 
-Keep the autosquash-compatible subject `fixup! <target subject>` unchanged.
-Put the correction's description in the body, not in the target subject.
-Every fixup must have a concise body explaining what it corrects and why,
-so reviewers can evaluate it before approving autosquash. Apply the body
-rules from `atomic-changes/references/commits.md` to the correction itself;
-do not repeat the target's message.
+Keep the autosquash subject `fixup! <target subject>` verbatim. Put the
+correction's explanation in the body using `atomic-changes` body rules
+(do not repeat the target commit's message):
 
 ```text
 fixup! Add request timeout
@@ -87,90 +122,154 @@ fixup! Add request timeout
 Reject zero durations so requests cannot bypass the timeout.
 ```
 
-### Integrity
+*(Note: `skill git-review check-messages` validates final atomic commits
+and rejects `fixup!` subjects until autosquashed.)*
 
-- Does the commit build and remain deployable on its own?
-- Does every new or changed behavior have direct, mutation-sensitive tests?
-- Are dependencies, generated outputs, policy changes, and required license
-  updates present in the same atom when no green intermediate cut exists?
-- Is every changed surface and transitive consumer covered by a relevant gate?
-- Is the gate evidence for this exact tree, configuration, dependency set,
-  and toolchain?
+### C. Gate Integrity
 
-### Deletion pressure
+- Does the commit pass **full** relevant gates individually for all
+  affected surfaces and transitive consumers, and survive the
+  deploy-one-a-day test (deployable on its own with zero breakage, zero
+  regressions, and no later commit needed to "unbreak" it)? Flag any
+  commit that breaks behavior or gates and relies on a later commit to
+  repair it as a **Blocker**.
+- Does every `Add`, `Change`, and `Fix` carry direct, mutation-sensitive
+  tests in the **same** commit (or satisfy a preceding exact
+  expected-failure TDD Red contract)? Flag any commit that ships new or
+  changed functionality with tests deferred to a later commit as a
+  **Blocker** — fold those tests back into the introducing commit.
+- Are required co-changes (generated files, lockfiles, policies, license
+  updates) included when no green intermediate cut exists?
+- Does gate evidence match this exact tree, config, dependency set, and
+  toolchain?
 
-- For every introduced syntax node or dependency-closed group, ask whether it
-  can be deleted or deferred while preserving the commit's promised behavior
-  and all gates.
-- If deletion preserves the promise, report the node as premature.
-- Treat tests and documented contracts as promises, not disposable syntax.
-- Use mutation testing as one oracle, not as a substitute for the deletion
+### D. Deletion Pressure
+
+- For each introduced syntax node or dependency-closed group, ask whether
+  deleting or deferring it preserves the commit's promised behavior and
+  all gates. If yes, flag it as premature.
+- Treat tests and documented contracts as promises, not disposable code.
+- Use mutation testing as one oracle, not a substitute for deletion
   review.
 
-### Hunk ownership and churn
+### E. Hunk Ownership and Churn
 
-- For each hunk in a later commit, use blame, `git log -S`, or the earlier
-  parent-to-commit diffs to identify whether the edited code was introduced
-  within the reviewed range.
-- When a later hunk changes branch-introduced code, ask whether it adds a
-  distinct, dependency-valid capability or merely completes or corrects the
-  owning change.
-- Retain an incremental sequence only when each layer is independently
-  deployable, gated, and useful: for example, an intentionally staged
-  capability, an executable TDD contract followed by its implementation, or
-  a separately useful extension of a public behavior.
-- Otherwise report unnecessary churn. The smallest repair is to redistribute
-  the later hunk into the commit that introduced the edited symbol, workflow,
-  configuration, or test, then remove the corrective commit if nothing else
-  remains.
-- Do not treat a file-reading or text-pattern test of configuration written in
-  the same range as evidence that a corrective workflow edit deserves its own
-  commit. Prefer direct behavioral evidence; remove self-snapshot tests when
-  they are the only reason to retain the churn.
+- For every hunk in commit N that edits lines introduced by an earlier
+  commit M in `BASE..HEAD` (verify via `git log -S`, blame, or earlier
+  diffs), decide whether it adds a distinct, independently deployable
+  behavioral layer (e.g., TDD Red → Green, or staged public capability).
+- If it merely completes, corrects, or cleans up commit M, flag it as
+  branch-local churn and assign it to commit M (as a `fixup!` during
+  review, or folded into M during authorized normalization; drop the
+  empty corrective commit if nothing remains).
+- A follow-up commit that only adds tests for functionality introduced
+  earlier in `BASE..HEAD` is **never** a valid standalone `Add` — it
+  exposes missing coverage on the introducing commit. Flag it as a
+  **Blocker** and fold those tests into the owning commit. (Standalone
+  test-only `Add` commits are valid only for pre-existing untested code
+  or as a TDD Red contract *before* implementation.)
+- Do not treat self-snapshot text/regex tests of branch-introduced config
+  as justification to retain churn commits; prefer direct behavioral
+  evidence.
 
-## Range review
+## 3. Range Review and Canonical Order Diff
 
-- Dependencies must precede dependents.
-- Among ready commits, apply the ordering rules from `atomic-changes` in their
-  stated priority. Presentation order must not invent dependencies.
-- Related commits stay adjacent only after dependency and transformation
-  ordering are satisfied.
-- A correction belongs to the commit that introduced the defect or churn.
-- Later hunks that revise branch-introduced code must either be a justified
-  incremental layer or be folded into that code's owning commit.
-- A pre-existing defect remains a standalone `Fix` at the earliest valid
-  position.
-- No `fixup!`, `squash!`, WIP, or knowingly broken commit remains in the
-  merge-ready history.
-- The final range must contain the intended aggregate behavior without
-  duplicate changes, dropped edits, or unexplained tree changes.
+Never judge ordering by eyeballing `git log`. Perform this mechanical
+check:
 
-## Findings
+1. **Extract dependency edges:** for each pair of commits `(A, B)` in
+   `BASE..HEAD` (or post-split candidate commits), record `A → B` only if
+   `B` genuinely requires `A` to compile, pass gates, or preserve
+   semantics. Do not invent edges between unrelated commits.
+2. **Compute the canonical order** by sorting the DAG using the strict
+   rank keys from `atomic-changes/references/commits.md`:
+   1. Dependencies before dependents.
+   2. Transformation priority:
+      `Remove → Fix → Move → Rename → Refactor → Change → Add → Upgrade → Downgrade`.
+   3. Related items together (**only** within the same verb tier among
+      ready commits).
+   4. Minimum churn.
+   5. Alphabetical tie-break.
+3. **Diff actual vs canonical order:** compare the actual commit list to
+   the computed canonical list.
+   - Any dependency violation → **Blocker**.
+   - Any unblocked out-of-tier inversion (e.g., an independent `Remove`,
+     `Fix`, `Move`, `Rename`, or `Refactor` sitting after a `Change` or
+     `Add`) → **Major**, naming the exact target position.
+4. **Verify range-level cleanliness:**
+   - Pre-existing defects remain standalone `Fix` commits at the earliest
+     dependency-valid position.
+   - No `fixup!`, `squash!`, WIP, or knowingly broken commits remain in a
+     merge-ready range.
+   - Aggregate behavior matches intent with no dropped edits or
+     unexplained tree drift.
 
-Order findings by severity:
+## 4. Findings Severity
 
-- **Blocker**: a retained commit is broken, non-deployable, non-atomic, lacks
-  required behavioral evidence, or cannot run an adopted gate.
-- **Major**: the verb, ownership, dependency order, or fixup target is wrong
-  enough to mislead review, reversion, or bisection.
-- **Minor**: message or metadata form is invalid without obscuring the
-  transformation itself.
-- **Advice**: an optional improvement that does not violate the contract.
+Order findings strictly by severity, naming the commit SHA, violated
+contract, and smallest concrete repair:
 
-Every finding names the commit, the violated contract, and the smallest
-repair. Do not hide history findings under aggregate code-review notes.
+- **Blocker:** broken or non-deployable commit, missing required gate or
+  behavioral evidence, tests split into a follow-up commit after the
+  functionality they test, multi-verb or under-split non-atomic commit,
+  `Refactor` editing code and tests together, or dependency violation.
+- **Major:** wrong verb misrepresenting the diff, out-of-tier ordering
+  inversion, wrong fixup owner, un-folded branch-local churn, or
+  pre-existing lint mixed into a behavior commit.
+- **Minor:** message wrapping/syntax/punctuation issues or metadata
+  polish that does not obscure the transformation.
+- **Advice:** optional improvement within the contract.
 
-## Repair
+## 5. Authorized Repair Procedure
 
-Review is read-only by default. When the user authorizes repair:
+Review is strictly read-only by default: do **not** create commits (not
+even `fixup!` commits), amend, or rebase unless the user explicitly
+authorizes repair. When repair is authorized, match the requested scope:
 
-1. Record the original refs and tree hashes.
-2. Create visible `fixup!` commits against the commits that own corrections.
-3. Use a commit-splitting tool for non-atomic commits.
-4. Use a rebase-verification tool to execute relevant gates at every retained
-   commit.
-5. Autosquash only when requested.
-6. Verify messages, dates, commit order, per-commit gates, tree identity, and
-   worktree cleanliness after the rewrite.
-7. Push rewritten shared refs only with explicit authorization and lease
-   protection.
+### Review-mode repair (authorized, audit-preserving)
+
+1. Record original refs and `skill git-review tree-hashes`.
+2. Create `fixup! <target subject>` commits aimed at the owning commits,
+   each with a concise body explaining the correction.
+3. Do not autosquash or rewrite history until requested.
+
+### Full normalization (authorized split, reclassify, fold, reorder)
+
+Use specialist tools (`commit-surgery`, `rebase-verify`, `git-absorb`,
+`git-sequence-editor`) when available, or native Git otherwise:
+
+1. **Snapshot safety baseline:** record original HEAD SHA and
+   `skill git-review tree-hashes BASE_REF HEAD`.
+2. **Stage before any index-restaging rewrite:** before `git reset --soft`
+   or any file-splitting rewrite, run `git add -A`; after recommitting,
+   confirm `git diff HEAD` is empty so working-tree edits are never
+   silently dropped.
+3. **Split oversized / multi-verb commits:** dissect each flagged commit
+   into its hunk-verb sub-commits (via `git rebase -i` `edit` +
+   `git reset HEAD~1` + targeted `git add` / `git add -p`, or a splitting
+   tool), verifying relevant gates on each sub-commit before advancing.
+4. **Fold branch-local fixups and churn:** autosquash authorized
+   `fixup!` commits and fold branch-local churn hunks into their owning
+   commits.
+5. **Reclassify messages:** reword any misclassified commit using
+   `skill git-review message VERB --summary ...` so subject verb, summary,
+   and body match the diff strictly.
+6. **Reorder into canonical order:** rearrange the rebase todo list to
+   match the computed canonical sequence (Dependencies → Verb tier →
+   Relatedness within tier → Minimum churn → Alphabetical). Preserve
+   original author identities and dates explicitly (for example, via
+   `git rebase --committer-date-is-author-date` or explicit
+   `GIT_AUTHOR_DATE`/`GIT_COMMITTER_DATE`, advancing minimally only when
+   a non-base parent requires it — never letting plain `git rebase`
+   reset committer dates to current wall-clock time).
+7. **Verify every retained commit:** run all relevant gates on every
+   commit in the rewritten range (e.g., `rebase-verify` or
+   `git rebase --exec`).
+8. **Prove post-rewrite integrity:**
+   - Compare final tree hash against expected tree hash (identical when
+     only splitting/reordering/rewording; explain any deliberate fix
+     diff).
+   - Run `skill git-review check-messages` and `skill git-review check-dates`.
+   - Confirm `git status` is clean.
+   - Never push rewritten shared refs without explicit user authorization
+     and `--force-with-lease`.
