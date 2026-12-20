@@ -38,3 +38,21 @@
   measured on one input as a universal bound. Reject with actionable scope or
   batching guidance rather than silently truncating content required by the
   command's contract.
+
+## Preflight, filesystem, and cancellation safety
+
+- CLI argument parsing and synchronous input preparation (`prepare()`) **MUST**
+  run before opening cloud, database, or credential clients, pinned by a
+  regression test.
+- Failed CLI argument parsing (`Display` and `Debug`) **MUST NOT** echo
+  untrusted or secret inputs (including unknown or misspelled flags, attached
+  `--flag=secret` values, stray positionals, and non-UTF-8 arguments); pin
+  every redaction path with sentinel tests.
+- Streaming and stdin reads **MUST** cap input without consuming unbounded
+  trailing data (pinned by an early-stop test such as `Cursor::position()`),
+  and generic writers **MUST** call `.flush()` with flush-failure tests.
+- File output targets **MUST** be inspected without following symlinks (for
+  example, `symlink_metadata` / `lstat`) before authorization or external
+  spend, rejecting directories, live or dangling symlinks, and non-regular
+  files (such as FIFOs). Stage writes in the target directory and check
+  cancellation after upstream work and immediately before atomic persist.

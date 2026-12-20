@@ -56,6 +56,14 @@ appear in all capitals.
   only when no CLI/API exists.
 - Keep setup docs, commit sequences, and guides linear so each step builds on
   the last. Reduce context switching unless it is necessary.
+- Every PR in a stack **MUST** remain independently deployable without
+  introducing a temporary regression or unguarded safety window. Fold required
+  controls (such as user attribution or fail-closed checks) into the PR that
+  enables the path rather than deferring them to a later PR.
+- Shared contract bounds and operational defaults (clamping rules, database
+  session timeouts, domain defaults) **MUST** live in one shared boundary
+  helper rather than being duplicated across entrypoints such as HTTP, CLI,
+  and jobs.
 - Prefer polling as the primary mechanism for state changes. Use event
   notifications only as a latency-reduction layer, not as the single source of
   truth.

@@ -106,13 +106,35 @@ covers the rationale; the bullets here are Rust-specific checklist items.
   validator enforces length and format.
 - Use `NonZero*` types when zero is invalid, unsigned types for non-negative
   values, and the smallest integer width that covers all valid values.
+- Bounded numeric newtypes **MUST** expose symmetric `Self` bound constants
+  (`MIN: Self`, `MAX: Self`); never mix `MIN: Self` with raw primitive
+  constants such as `MAX_VALUE: u8`.
+- `FromStr` and serde visitors **MUST** validate `&str` before calling
+  `.to_owned()` so invalid inputs reject without allocating.
+- For wire identifiers and structured string grammars (model names, MIME types,
+  aspect ratios, strict numeric tokens), prefer a concise `LazyLock<Regex>`
+  anchored with `\A...\z` (per `regex.md`) over overly permissive
+  `is_ascii_graphic()` checks or multi-line manual byte loops; keep byte checks
+  for genuinely free-form text.
+- Parse URL wire fields into a redacted `url::Url` newtype (static deserialize
+  error and redacted `Debug` so signed query parameters never leak; keep host
+  and scheme allowlists in the ACL) and MIME-type wire fields into a validated
+  RFC 6838 newtype (case-normalized on parse) instead of raw `String`.
 - **Explicit integer widths at public boundaries.** Public error variants,
   wire-format types, and serialization boundaries use explicit-width
   integers (`u32`, `u16`, `i64`, etc.). Reserve `usize` for slice indexing,
   pointer arithmetic, `mem::size_of`, and FFI. A bounded count that fits
   `u32` is `u32`, not `usize`, in any public error field.
 - When using Serde, require `#[serde(deny_unknown_fields)]` or an explicit
-  deserializer that rejects unknown fields.
+  deserializer that rejects unknown fields on owned contracts. On third-party
+  wire envelopes where unknown fields are ignored, skip ignored extension
+  subtrees with `serde::de::IgnoredAny` rather than buffering into
+  `Box<RawValue>` with hand-rolled JSON scanners; rely on transport body caps
+  and `serde_json`'s recursion limit.
+- When a stable wire enum repeats the same wire strings across three or more
+  derive attributes (such as `serde`, `strum`, and `clap`), prefer a small
+  local `macro_rules!` table emitting them from one `$variant => $wire` mapping
+  rather than duplicating literals.
 - Bind deserialization to the validator: `#[serde(try_from = "String")]` for
   validated types, `#[serde(transparent)]` only for constructive ones.
   Derived serde that skips validation is a bug.
@@ -201,6 +223,17 @@ Guards first, produce last; the body between reads as paragraphs.
   Associated types carry what varies per implementation (the lease, the
   transport error; `Infallible` where a mock cannot fail). Trait names are
   single-word domain roles: `Inbox`, `Sender`, `Database`, `Worker`.
+- Production code **MUST NOT** use dynamic dispatch (`dyn Trait`,
+  `Box<dyn ...>`, `Arc<dyn ...>`, `&dyn ...`, or `BoxFuture` /
+  `Pin<Box<dyn Future<...>>>`) for provider dispatch, dependency injection, or
+  error erasure. Keep production bundles concrete and use static dispatch
+  through one narrow sealed boundary trait paired with a single `match` over a
+  closed enum exercised by both production and higher-level tests (no
+  duplicated test-only dispatch wrappers). Measure resulting future sizes
+  against `clippy::large_futures` rather than assuming static dispatch is free.
+  Allowed carve-outs for now: `#[cfg(test)]` / test code, the CLI parser
+  layer, and foreign or stdlib trait signatures that mandate a trait object
+  (such as `std::error::Error::source` or `in_memory::Call::of(&dyn Any)`).
 - One module per type, with its `Error` enum beside it. No `types.rs` or
   `error.rs` dumping grounds. A validator with one call site lives in that
   type's impl, not a free function.
@@ -258,8 +291,9 @@ deltas.
   that may start mid-context), do it explicitly and document why.
 - Panic policy: avoid `unwrap`, `expect`, and panic-driven control flow on
   request, worker, or network paths. Crashing must be the explicit design.
-- Where a failure is genuinely impossible, use `.expect("explain why failure is impossible")`, never `.unwrap()`. The message documents the invariant,
-  not the operation.
+- Where a failure is genuinely impossible, use
+  `.expect("explain why failure is impossible")`, never `.unwrap()`. The
+  message documents the invariant, not the operation.
 - Enforce the shared coverage ratchet. Record every absolute uncovered item
   count, keep each configured maximum at the exact current count, and treat any
   threshold increase as a regression requiring user approval. Do not use
@@ -297,7 +331,8 @@ deltas.
   applies in spirit at every correctness boundary.
 - **Bounded source, bounded return.** A function whose source is bounded
   (e.g., a fan-out over `ClientListenerSet` capped at N) must not return
-  `Vec<T>` and erase the bound at the boundary. Return `impl ExactSizeIterator<Item = T>`, or a bounded vec type.
+  `Vec<T>` and erase the bound at the boundary. Return
+  `impl ExactSizeIterator<Item = T>`, or a bounded vec type.
 
 ## Concurrency and OS interaction
 
@@ -327,6 +362,12 @@ deltas.
   why, pinned by an exact full-string `Debug` assertion test. Do not
   over-redact non-secrets: an opaque surrogate identifier is not a secret,
   so derive `Debug` for it.
+- Fetched secrets **MUST NOT** be `.trim()`med when the validator or
+  cross-language counterpart rejects surrounding whitespace. Classify
+  secret-store read failures into redacted buckets (`NotFound`,
+  `PermissionDenied`, `Other`) rather than collapsing them to `()`, and pin
+  failed `FromStr` and `Deserialize` errors (`Display` and `Debug`) with
+  sentinel tests so untrusted or secret inputs never echo.
 
 ## Test strictness (Rust-specific)
 
@@ -346,7 +387,12 @@ deltas.
   modules, place them in a `test_support` module instead.
 - Prefer separate `mod tests` and `mod proptests` modules, so unit and
   integration coverage can be measured independently from property-based
-  tests.
+  tests. When multiple test modules exist in one file, order them
+  `mod test_support` (when present), then `mod tests`, then `mod proptests`.
+- Byte-bounded UTF-8 types **MUST** include multibyte boundary tests that kill
+  `.len()` vs `.chars().count()` mutants; enum wire-table completeness tests
+  **MUST** assert variant membership rather than only `.len()`; root CLI `App`
+  tests live in `cli.rs` rather than leaf command modules.
 - Group a file's unit tests into inner `mod` blocks by the contract under
   test (`mod length`, `mod from_str`), with shared fixtures in the outer
   module imported via `use super::{..}`; cross-cutting tests that fit no

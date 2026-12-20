@@ -43,6 +43,12 @@ remain unchanged.
   calculations they invoke remain pure. Review the actual responsibility and
   dependency direction, not directory names or the mere presence of a provider
   type.
+- External provider and vendor specifics (lifecycle, 1:1 wire DTOs behind smart
+  constructors, capabilities, retries, moderation, and error classification)
+  **SHOULD** stay encapsulated behind a uniform domain adapter boundary with an
+  explicit ACL layer; they **SHOULD NOT** leak per-provider loader generics,
+  per-provider init-error variants, or scattered `match provider` /
+  `if model == ...` branches into shared pipeline, HTTP server, or CLI layers.
 
 ## Events and projections
 
