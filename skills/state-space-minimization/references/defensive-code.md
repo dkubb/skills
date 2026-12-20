@@ -85,22 +85,26 @@ A re-check downstream is either redundant or evidence that the
 flow is not as constrained as the author assumes — in which case
 the flow is the bug, not the check that defends against it.
 
-### Boundary-level narrowing
+### Boundary-level narrowing (within a single trust boundary)
 
-The value was parsed, validated, or filtered at an ingress
-boundary upstream, and the result is a narrower type or a value
-with a documented post-condition.
+Once a value has been parsed into a narrow type or witness at an ingress
+boundary, downstream code inside that same trust boundary does not need to
+re-check the invariant that witness already establishes:
 
-- A string matched against a regex at parse time does not need
-  re-matching downstream.
-- A user verified as authenticated at the request handler does
-  not need re-checking at every service method downstream.
-- A row whose constraints were validated by the database does not
-  need its constraints re-checked in application code.
+- A string matched against a regex at parse time into a typed value does not
+  need re-matching downstream within the same trust boundary.
+- A user authenticated at a synchronous request boundary does not need
+  re-checking at every internal service method for that same request; for
+  queued, deferred, or long-lived work, re-check current authorization before
+  performing the effect (see `ingress-and-boundaries.md` and DAAS
+  `Authorization lifetime`).
 
-The narrowing did its job once at the boundary. Downstream
-re-checks duplicate that work and widen the function's apparent
-contract.
+This rule applies *within* an established trust boundary, never *across*
+independent trust boundaries. Raw database rows, external library outputs, and
+cross-process messages remain untrusted inputs at the application boundary even
+when storage enforces its own schema constraints; each independently responsible
+layer enforces the constraints it can prove. Downstream re-checks inside the
+same boundary duplicate work and widen the function's apparent contract.
 
 ## try / catch as just-in-case
 

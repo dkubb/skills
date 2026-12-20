@@ -320,8 +320,10 @@ is still under-tested. The correct sequence is:
 Sometimes the wider primitive is the right one. Document the choice
 in a comment so the next reviewer does not "fix" it.
 
-- **Future-proofing for a known requirement**: the wider type is on
-  the imminent roadmap and pre-narrowing would force a churn.
+- **Active prerequisite already in flight**: a concrete current consumer or
+  migration step actively requires the wider type right now (do not keep a
+  wider type purely for speculative or unconsumed roadmap features; priorities
+  change and real consumers supply better constraints).
 - **Genuine polymorphism**: the operation truly handles every
   inhabitant of the wider type (e.g. a logger formatting any
   serializable value).

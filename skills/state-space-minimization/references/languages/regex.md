@@ -27,7 +27,8 @@ inputs. Anchor every full-match validator at both ends:
 - `^...$` in JavaScript without `/m` — also true input bounds in JS
   because `$` matches end-of-input by default
 - `\A...\Z` with PostgreSQL's `~` operator matches the absolute start
-  and end of the string, including in newline-sensitive modes
+  and end of the string, including in newline-sensitive modes (PostgreSQL
+  POSIX ARE uses `\Z` for end-of-string and does not define `\z`)
 - In Python, use `re.fullmatch(pattern, text)` for a whole-string test
 
 The single most common defect in domain regexes is `^[A-Z_]+$` or
@@ -42,7 +43,7 @@ export const networkIdPattern = /^network:[1-9]\d{0,31}$/;
 Both are anchored at both ends, and the slug pattern uses the canonical
 `<atom>+(?:<sep><atom>+)*` shape so leading, trailing, and consecutive
 separators are unrepresentable by construction (see
-`code-review/references/languages/regex.md` § "Last line of defense").
+`code-review/references/languages/regex.md` § "Anchors").
 
 If a regex is genuinely a *partial-match scanner* (e.g. extracting URLs
 from a log line), the looseness is intentional — but record it in a
@@ -205,7 +206,7 @@ carrier so the proof of validity travels with the value:
 - Rust: `nutype` with `validate(regex = PATTERN, len_char_max = N)` so
   the regex and the length cap are part of one type declaration (see
   `./rust.md` § "`nutype` for the full predicative package")
-- SQL: `CREATE DOMAIN ... AS text CHECK (value ~ '\A[a-z][a-z0-9_]{0,62}\z')`
+- SQL: `CREATE DOMAIN ... AS text CHECK (value ~ '\A[a-z][a-z0-9_]{0,62}\Z')`
   promotes the regex from a query-time check to a column-type
   invariant; every `INSERT` or `UPDATE` that violates it fails at the
   storage boundary, not after the row is read

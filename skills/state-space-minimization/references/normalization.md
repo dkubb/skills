@@ -264,8 +264,9 @@ graph satisfies the properties above:
   (Fagin 1977).
 
 See `languages/sql.md` § "Domains as branded primitives",
-"Generated columns", and "Restructure data to remove the
-constraint" for the concrete PostgreSQL idioms. The
+"Generated columns", and "Cross-field invariants" (plus
+`ingress-and-boundaries.md` § "Restructure data to remove the
+constraint") for the concrete PostgreSQL idioms. The
 state-space-minimization framing makes explicit *why*
 normalization wins: each denormalized fact is a state where the
 copies can disagree.

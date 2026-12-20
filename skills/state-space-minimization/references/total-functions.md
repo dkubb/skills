@@ -53,9 +53,12 @@ For each partial domain function, choose exactly one outcome:
 - document why the operation is inherently partial (I/O, network,
   coordination) and confine the partiality to the smallest call site.
 
-Push all input narrowing to the first boundary that sees the raw value.
-The boundary parser is the place where partial → total conversion
-happens at scale.
+Push admission narrowing (the conditions for a value's legitimate existence) to
+the first boundary that sees the raw value, and refine further when a specific
+consumer requires a stronger state (separate admission from consumer-specific
+refinement so shared ingress does not reject legitimate intermediate or
+multi-consumer values). The boundary parser is the place where partial → total
+conversion happens at scale.
 
 ## Sentinel returns are partial in disguise
 
