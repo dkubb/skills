@@ -129,8 +129,9 @@ covers the rationale; the bullets here are Rust-specific checklist items.
   deserializer that rejects unknown fields on owned contracts. On third-party
   wire envelopes where unknown fields are ignored, skip ignored extension
   subtrees with `serde::de::IgnoredAny` rather than buffering into
-  `Box<RawValue>` with hand-rolled JSON scanners; rely on transport body caps
-  and `serde_json`'s recursion limit.
+  `Box<RawValue>` with hand-rolled JSON scanners; cap the body at the
+  transport boundary (do not rely on `serde_json`'s recursion limit for
+  skipped fields, which `IgnoredAny` walks iteratively).
 - When a stable wire enum repeats the same wire strings across three or more
   derive attributes (such as `serde`, `strum`, and `clap`), prefer a small
   local `macro_rules!` table emitting them from one `$variant => $wire` mapping
