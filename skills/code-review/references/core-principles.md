@@ -60,6 +60,12 @@ appear in all capitals.
   introducing a temporary regression or unguarded safety window. Fold required
   controls (such as user attribution or fail-closed checks) into the PR that
   enables the path rather than deferring them to a later PR.
+- Build gated or incremental surfaces against their target contract rather than
+  adding temporary transitional restrictions that must be undone later. When an
+  existing rollout gate already bounds exposure, validate inputs against the
+  target contract instead of rejecting target-valid fields solely because
+  downstream behavior is not wired yet, unless accepting them would violate an
+  active safety or integrity invariant.
 - Shared contract bounds and operational defaults (clamping rules, database
   session timeouts, domain defaults) **MUST** live in one shared boundary
   helper rather than being duplicated across entrypoints such as HTTP, CLI,

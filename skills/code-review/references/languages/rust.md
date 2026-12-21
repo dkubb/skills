@@ -129,8 +129,9 @@ covers the rationale; the bullets here are Rust-specific checklist items.
   deserializer that rejects unknown fields on owned contracts. On third-party
   wire envelopes where unknown fields are ignored, skip ignored extension
   subtrees with `serde::de::IgnoredAny` rather than buffering into
-  `Box<RawValue>` with hand-rolled JSON scanners; rely on transport body caps
-  and `serde_json`'s recursion limit.
+  `Box<RawValue>` with hand-rolled JSON scanners; cap the body at the
+  transport boundary (do not rely on `serde_json`'s recursion limit for
+  skipped fields, which `IgnoredAny` walks iteratively).
 - When a stable wire enum repeats the same wire strings across three or more
   derive attributes (such as `serde`, `strum`, and `clap`), prefer a small
   local `macro_rules!` table emitting them from one `$variant => $wire` mapping
@@ -223,23 +224,28 @@ Guards first, produce last; the body between reads as paragraphs.
   Associated types carry what varies per implementation (the lease, the
   transport error; `Infallible` where a mock cannot fail). Trait names are
   single-word domain roles: `Inbox`, `Sender`, `Database`, `Worker`.
-- Production code **MUST NOT** use dynamic dispatch (`dyn Trait`,
+- Production code **MUST NOT** introduce dynamic dispatch (`dyn Trait`,
   `Box<dyn ...>`, `Arc<dyn ...>`, `&dyn ...`, or `BoxFuture` /
   `Pin<Box<dyn Future<...>>>`) for provider dispatch, dependency injection, or
-  error erasure. Keep production bundles concrete and use static dispatch
-  through one narrow sealed boundary trait paired with a single `match` over a
-  closed enum exercised by both production and higher-level tests (no
-  duplicated test-only dispatch wrappers). Measure resulting future sizes
+  error erasure. When changing the dispatch itself, replace existing trait
+  objects with static dispatch; unrelated edits require no refactor. Keep
+  production bundles concrete: use a generic parameter bounded by a narrow
+  sealed trait for compile-time variation, and one exhaustive `match` over a
+  closed enum when selecting among a finite set of implementations at runtime.
+  Exercise the same dispatch in production and higher-level tests (no
+  duplicated test-only dispatch wrappers), and measure resulting future sizes
   against `clippy::large_futures` rather than assuming static dispatch is free.
-  Allowed carve-outs for now: `#[cfg(test)]` / test code, the CLI parser
-  layer, and foreign or stdlib trait signatures that mandate a trait object
-  (such as `std::error::Error::source` or `in_memory::Call::of(&dyn Any)`).
+  Allowed carve-outs for now: `#[cfg(test)]` / test code (such as
+  `in_memory::Call::of(&dyn Any)`), the CLI parser layer, and foreign or stdlib
+  trait signatures that mandate a trait object (such as
+  `std::error::Error::source`).
 - One module per type, with its `Error` enum beside it. No `types.rs` or
   `error.rs` dumping grounds. A validator with one call site lives in that
   type's impl, not a free function.
 - Prefer modules over internal crates (crate boundaries are compile-time
-  parallelism fences), one binary with subcommand dispatch, and no macros
-  while the domain is young.
+  parallelism fences) and one binary with subcommand dispatch.
+- Avoid macros while the domain is young, except for stable wire enum tables
+  as described under [Conversions and typing](#conversions-and-typing).
 - No dead code, no speculative scaffolding, no future-proofing without a
   current consumer. Pre-name the escape hatch in a comment instead of
   building it.
