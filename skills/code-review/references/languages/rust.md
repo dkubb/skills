@@ -243,8 +243,9 @@ Guards first, produce last; the body between reads as paragraphs.
   `error.rs` dumping grounds. A validator with one call site lives in that
   type's impl, not a free function.
 - Prefer modules over internal crates (crate boundaries are compile-time
-  parallelism fences), one binary with subcommand dispatch, and no macros
-  while the domain is young.
+  parallelism fences) and one binary with subcommand dispatch.
+- Avoid macros while the domain is young, except for stable wire enum tables
+  as described under [Conversions and typing](#conversions-and-typing).
 - No dead code, no speculative scaffolding, no future-proofing without a
   current consumer. Pre-name the escape hatch in a comment instead of
   building it.
