@@ -224,17 +224,21 @@ Guards first, produce last; the body between reads as paragraphs.
   Associated types carry what varies per implementation (the lease, the
   transport error; `Infallible` where a mock cannot fail). Trait names are
   single-word domain roles: `Inbox`, `Sender`, `Database`, `Worker`.
-- Production code **MUST NOT** use dynamic dispatch (`dyn Trait`,
+- Production code **MUST NOT** introduce dynamic dispatch (`dyn Trait`,
   `Box<dyn ...>`, `Arc<dyn ...>`, `&dyn ...`, or `BoxFuture` /
   `Pin<Box<dyn Future<...>>>`) for provider dispatch, dependency injection, or
-  error erasure. Keep production bundles concrete and use static dispatch
-  through one narrow sealed boundary trait paired with a single `match` over a
-  closed enum exercised by both production and higher-level tests (no
-  duplicated test-only dispatch wrappers). Measure resulting future sizes
+  error erasure. When changing the dispatch itself, replace existing trait
+  objects with static dispatch; unrelated edits require no refactor. Keep
+  production bundles concrete: use a generic parameter bounded by a narrow
+  sealed trait for compile-time variation, and one exhaustive `match` over a
+  closed enum when selecting among a finite set of implementations at runtime.
+  Exercise the same dispatch in production and higher-level tests (no
+  duplicated test-only dispatch wrappers), and measure resulting future sizes
   against `clippy::large_futures` rather than assuming static dispatch is free.
-  Allowed carve-outs for now: `#[cfg(test)]` / test code, the CLI parser
-  layer, and foreign or stdlib trait signatures that mandate a trait object
-  (such as `std::error::Error::source` or `in_memory::Call::of(&dyn Any)`).
+  Allowed carve-outs for now: `#[cfg(test)]` / test code (such as
+  `in_memory::Call::of(&dyn Any)`), the CLI parser layer, and foreign or stdlib
+  trait signatures that mandate a trait object (such as
+  `std::error::Error::source`).
 - One module per type, with its `Error` enum beside it. No `types.rs` or
   `error.rs` dumping grounds. A validator with one call site lives in that
   type's impl, not a free function.
