@@ -14,6 +14,7 @@ ship runnable CLI subcommands, `trailblazer` ships a rebase-todo validator, and
 | Skill | Kind | What it gives you |
 |---|---|---|
 | [`daas`](skills/daas/SKILL.md) | guidance | Dan Kubb's core engineering principles, trade-off rules, and audit procedure that other skills align with. |
+| [`sdlc`](skills/sdlc/SKILL.md) | guidance | Concrete architectures, prevent-at-strongest-layer verification techniques, testing/mutation/DST patterns, and recursive SDLC improvement practices extending `daas`. |
 | [`data-modelling`](skills/data-modelling/SKILL.md) | guidance | Structured interview and contract-design workflow for strict data models, permitted transitions, observable outcomes, and verification. |
 | [`state-space-minimization`](skills/state-space-minimization/SKILL.md) | guidance | Make invalid states unrepresentable. Shrink what a program *can* express until whole classes of bugs have nowhere to live. |
 | [`state-space-minimization-formal`](skills/state-space-minimization-formal/SKILL.md) | guidance + Lean | The same idea as a compact formal calculus: domains, ranges, invariants, morphisms, normal forms, and proof-preserving boundaries. |
