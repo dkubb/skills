@@ -1,0 +1,268 @@
+---
+name: sdlc
+description: >-
+  Apply Dan Kubb's concrete software architectures, verification ladder,
+  testing and mutation techniques, lockstep specification workflow, and
+  recursive SDLC improvement ratchet. Use when designing systems, reviewing
+  pull requests alongside daas, setting up verification gates, or building a
+  project-specific SDLC overlay such as symbiote-sdlc.
+compatibility: Unified agent skills CLI
+metadata:
+  author: dkubb
+  version: "2026-12-v2"
+triggers:
+  - "sdlc"
+  - "dan's sdlc"
+  - "dkubb sdlc"
+  - "daas techniques"
+  - "preferred architectures"
+  - "verification ladder"
+  - "recursive sdlc"
+  - "engineering techniques"
+---
+
+# Software Development Lifecycle (`sdlc`)
+
+Concrete companion to [DAAS](../daas/SKILL.md). `daas` owns timeless first
+principles; `sdlc` owns the concrete architectures, verification techniques,
+workflows, and worked examples that put those principles into practice across
+projects. Project-specific SOPs (such as `symbiote-sdlc`) compose this skill
+and supply only repository-local bindings, tool invocations, and domain crates.
+
+## When to Activate
+
+- Designing software architecture, module boundaries, trust seams, or data
+  lifecycles.
+- Reviewing a pull request or diff alongside `daas` and `code-review` to check
+  concrete architectural patterns, test rigor, and bug-fix quality.
+- Setting up or tightening verification gates (unit tests, property tests,
+  coverage, mutation testing, formal proofs, Gherkin specs, or deterministic
+  simulation).
+- Diagnosing a bug fix, prioritizing engineering work, or running a recursive
+  improvement ratchet on a project's SDLC.
+- Extracting or converging a repo-specific SDLC overlay on top of portable
+  practices.
+
+## When Not to Use
+
+- Purely cosmetic formatting or editorial edits with no architectural,
+  verification, or process impact.
+- Tasks that only require timeless principle trade-offs without concrete
+  techniques (load `daas` directly).
+- Standalone Git history rewriting unrelated to lifecycle gates (load
+  `atomic-changes` or `git-review`).
+
+## Inputs
+
+- The system, architecture, pull request, bug fix, or SDLC setup under design
+  or review.
+- Declared maturity (`provisional` exploration vs. `publishable` change) and
+  criticality of the affected surface.
+- Repository constraints, adopted tooling, and recorded project preferences.
+
+## Outputs
+
+- Concrete architectural recommendations, verification plans, or review
+  findings grounded in the applicable techniques, explicit trade-offs, and
+  concrete examples.
+- Verification evidence matched to the lifecycle trigger, separating active
+  checks from planned or unavailable checks.
+- Candidate improvements routed to their narrowest durable owner (type, proof,
+  lint/verifier, test, preference, or skill) rather than left in ephemeral
+  chat.
+
+## Utilities
+
+Compose focused skills for their owned methods instead of duplicating them:
+
+- [daas](../daas/SKILL.md) — governing first principles, trade-off discipline,
+  and audit approval rules.
+- [data-modelling](../data-modelling/SKILL.md) — domain allowlists,
+  state-space reduction, construction points, and evidence flow.
+- [state-space-minimization](../state-space-minimization/SKILL.md) and
+  [state-space-minimization-formal](../state-space-minimization-formal/SKILL.md)
+  — shrinking representable and reachable invalid states and proving
+  boundary preservation.
+- [formal-design](../formal-design/SKILL.md) and
+  [find-and-prove](../find-and-prove/SKILL.md) — pre-flight formal design and
+  adversarial witness review.
+- [code-review](../code-review/SKILL.md) — BCP 14 diff-review protocol and
+  per-language rules.
+- [atomic-changes](../atomic-changes/SKILL.md),
+  [git-review](../git-review/SKILL.md), and
+  [progressive-refinement](../progressive-refinement/SKILL.md) — single-verb
+  atomic commits, transformation-priority order, and continuous extraction.
+- [trailblazer](../trailblazer/SKILL.md) — pipelined parallel worktree lanes
+  separating fast foreground exploration from trailing verification and fold
+  lanes.
+
+Load only the local references needed for the task:
+
+- [`references/architectures.md`](./references/architectures.md) — preferred
+  architectures, boundary isolation, zero primitive obsession, explicit
+  versioning, state transitions, error handling, and parsing hierarchy with
+  concrete examples and why they work.
+- [`references/verification-and-testing.md`](./references/verification-and-testing.md)
+  — prevent-at-strongest-layer ladder, local proofs, isolated unit and
+  property tests, deterministic 4-axis coverage, 0-survivor mutation testing,
+  Gherkin-first specs, deterministic simulation testing (DST), tiered gates,
+  and commit strategies.
+- [`references/recursive-improvement.md`](./references/recursive-improvement.md)
+  — prevention-first prioritization, sync/async bug-to-class fan-out,
+  `<fix-commit>~1` backtesting, constraint provenance, probe-first
+  flag-and-fix promotion, cluster-triggered architecture/proof escalation,
+  verifying every artifact class, dual-adversarial convergence, and
+  anti-self-grading loops.
+- [`references/symbiote-convergence.md`](./references/symbiote-convergence.md)
+  — mapping between this portable skill and project-specific `symbiote-sdlc`
+  bindings to guide convergence without losing invariants.
+
+## Process
+
+### 1. Respect authority and proportionality
+
+- Resolve conflicts using this default authority order unless the project
+  ratifies a different one, escalating contradictions instead of choosing
+  silently:
+  1. The owner's newest explicit intent and ratified policy or preferences.
+  2. Living behavioral specifications and canonical glossary.
+  3. Formal boundary laws and proofs.
+  4. Implementation, types, tests, and recorded execution evidence.
+- Scale rigor to criticality, declared maturity (`provisional` exploration
+  such as an unshared spike, `[WIP]` checkpoint, or draft PR vs. `publishable`
+  code ready for merge or release), and adopted project tooling. Apply
+  preferred techniques where they earn their cost, and name explicit exceptions
+  rather than silently skipping them.
+- Treat language and tooling examples in this skill's references (such as Rust
+  `NonZero*`, `proptest!`, `#[expect]`, or `xtask`) as concrete illustrations;
+  preserve the underlying obligation using the equivalent mechanism in the
+  target language and ecosystem.
+
+### 2. Architect and model before implementing
+
+Load [`references/architectures.md`](./references/architectures.md) when
+designing or reviewing boundaries, types, or responsibilities:
+
+- Structure systems as a **framework of deep libraries** (functional core,
+  pure and Sans-I/O) assembled by a thin imperative shell and composition root.
+- Keep low-level foundation layers strictly acyclic and free of higher-layer
+  domain vocabulary.
+- Confine raw primitives to outer boundaries; parse untrusted input once into
+  constrained domain witnesses (tightest backing types, smart constructors,
+  closed sets) and carry those witnesses inward.
+- Put explicit `format_version` discriminators and golden compatibility
+  fixtures on persisted files and machine-readable CLI outputs.
+- Make lifecycle phases explicit (closed enums, typestates, or state machines),
+  keep derived state visibly derived from authoritative events, and name
+  concepts from one layer-scoped canonical glossary.
+
+### 3. Develop in lockstep across three surfaces
+
+For `publishable` behavioral boundaries, keep three surfaces aligned so each
+catches failure classes the others miss:
+
+1. **Glossary + Gherkin-first behavioral specs** (in Simplified Technical
+   English, describing only observable boundary behavior with zero
+   implementation or test-double symbols, bound 100% by `@TAG` to executable
+   tests).
+2. **Local formal specifications and proofs** (refinement types, type
+   invariants, and inline pre/postconditions close to code; sparing external
+   models only for cross-cutting laws that outgrow local proofs).
+3. **Executable implementation + tests** (strong types, clear docstrings in
+   glossary vocabulary, and isolated tests).
+
+Treat disagreement between surfaces as high-value signal: stop and resolve
+which surface is wrong instead of silently bending one to match another.
+
+### 4. Verify along the prevent-at-strongest-layer ladder
+
+Load [`references/verification-and-testing.md`](./references/verification-and-testing.md):
+
+1. Eliminate impossible states by **construction and types** first.
+2. Discharge universal invariants with **local proofs** where practical,
+   recording honest executable linkage tiers and explicit TCB manifests.
+3. Verify remaining obligations locally with **isolated unit tests** (pinning
+   before/at/after boundaries) and **property-based tests** (independent 80/20
+   biased/broad valid and invalid generators, plus round-trip laws).
+4. Enforce **strict 4-axis execution coverage** (regions, functions, lines,
+   branches) backed by **deterministic non-random tests** before judging
+   mutation results.
+5. Run **mutation testing** targeting 0 surviving mutants per suite, treating
+   survivors as design, simplification, or assertion signals.
+6. Use **Deterministic Simulation Testing (DST)** with independent non-circular
+   oracles and seeded faults to explore composed behavior and discover
+   invariants, then graduate durable invariants upward into types and proofs.
+7. Match gates to the exact lifecycle trigger: fast inner loop during edits
+   and intermediate `[WIP]`/`fixup!` rounds, fast diff-scoped isolated
+   per-public-function 4-axis coverage (100% per suite on its own — unit alone
+   and property alone) and 0-survivor mutation on `publishable` commits
+   (including sibling-sweep and cluster-escalation task closures) where
+   function-scoped tooling is adopted (keeping heavy workspace-wide mutation
+   and fuzzing opt-in or scheduled), full bounded `HEAD` gates before
+   push/integration, dual-adversarial convergence on high-criticality
+   `publishable` surfaces, and opt-in deep sweeps for drift audits.
+
+### 5. Enforce bug-fix, history, and recursive-ratchet discipline
+
+Load [`references/recursive-improvement.md`](./references/recursive-improvement.md):
+
+- Prioritize work prevention-first (regressions/security/data-loss →
+  feedback-loop tightening → representation and proof hardening → remaining
+  bugs → refactoring → new features), breaking ties with `atomic-changes` verb
+  order.
+- Gate every bug fix on two questions before editing: *What tighter type,
+  closed set, typestate, or invariant makes this bug unrepresentable?* and
+  *What twin stores, readers, or callers share the same invariant?* Fix
+  compiler-enforced callers and obvious same-module twins synchronously with
+  the instance fix, and immediately queue a decoupled async sibling-sweep task
+  for every confirmed production bug (with a fast `<5 min` structural disprove
+  exit) so foreground work never stalls.
+- Before building permanent native AST checkers, run a quick disposable
+  structural probe (such as `ast-grep`) backtested at `<fix-commit>~1` to
+  confirm real siblings exist. Run durable rules check-only (blocking) in
+  lint/CI, prefer explicit opt-in auto-fix commands in dev/fixup lanes after
+  proving `<fix-commit>~1` compile + lint + test safety, and retire rules once
+  promoted to types or proofs.
+- Trip a cluster-escalation circuit breaker at `>= 2` confirmed siblings,
+  `>= 2` review-round recurrences in the same bug class/helper, or `>= 2`
+  ad-hoc lint exclusions: stop point-patching and spawn an Architecture / Proof
+  Escalation task.
+- For high-criticality `publishable` surfaces (parsers, proc-macros,
+  TCB/kernel seams, concurrency/state machines, persistence/wire formats,
+  security boundaries), require dual-adversarial convergence (alternating
+  fresh generative/empirical and analytical/grammar adversaries until
+  back-to-back `VERDICT: CLEAN` on the exact same unchanged tree, capped by
+  the `>= 2` recurrence redesign trigger and a 6-round hard operator pause,
+  followed by tree-preserving normalization on unshared branches asserting
+  `PRE_TREE == POST_TREE` across the autosquash/rewrite).
+- Keep product changes and SDLC/policy changes in separate atomic commits.
+  Never allow a worker to self-approve policy relaxations or weaken gates.
+- Give every ratified preference, custom check, and allowlist explicit
+  constraint provenance (`origin_task`, `enforcement_owner`, active vs.
+  `planned`, and `Revisit when:`), promote recurring rules up the enforcement
+  ladder through staged adoption, verify every artifact class, and prune rules
+  that stop paying rent.
+
+## Validation Checklist
+
+- Architectural choices match criticality and isolate pure core logic,
+  injectable ports, and composition roots cleanly.
+- Raw primitives stop at outer trust boundaries; persisted and machine-readable
+  outputs carry explicit compatibility versions and golden fixtures.
+- Behavioral specs, formal laws (where applicable), and code agree, with zero
+  implementation leakage in Gherkin and 100% `@TAG` executable test binding.
+- Verification matches the trigger tier honestly: active gates fail non-zero by
+  default, planned checks are labeled `planned`, and deterministic tests alone
+  reach full execution coverage before mutation testing.
+- Every confirmed production bug fix evaluated representation tightening,
+  updated compiler-enforced callers and obvious same-module twins
+  synchronously, and queued an async sibling-sweep task (or closed it with
+  fast-disprove structural query evidence); candidate checks and auto-fixes
+  were empirically backtested at `<fix-commit>~1` before promotion.
+- Recurring bug clusters (`>= 2` siblings, review-round recurrences, or lint
+  exclusions) triggered architecture/proof escalation rather than continued
+  point-patching, and high-criticality `publishable` surfaces passed
+  back-to-back dual-adversarial `CLEAN` convergence with
+  `PRE_TREE == POST_TREE` normalization on unshared branches.
+- Product commits and SDLC/policy commits remain separate, and every promoted
+  rule carries provenance, an enforcement owner, and a revisit condition.

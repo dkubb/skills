@@ -1,0 +1,341 @@
+# Bug-Fix Discipline, Prioritization, and Recursive Improvement
+
+Concrete techniques for deciding what to work on next, fixing bugs so entire
+failure classes vanish, and evolving an engineering system from real execution
+evidence without self-grading or process bloat.
+
+## 1. Prevention-first prioritization hierarchy
+
+Stabilize and harden existing foundations before extending the system with new
+features. Prioritize ready work in this order:
+
+1. **Active user-facing regressions, security or secret leaks, and data-loss or
+   corruption bugs.**
+2. **Feedback-loop tightening** — cheap compile-time checks, structural
+   verifiers, and I/O seams first, then interleaved subsystem simulation tracks
+   alongside Tier-3 hardening so each cross-checks the other.
+3. **Representation and proof hardening** — tighter domain bounds, closed
+   lifecycle enums, typestates, and formal invariants that eliminate whole
+   classes of impossible states.
+4. **Remaining confirmed bugs on current functionality** — defects not already
+   eliminated by representation hardening.
+5. **Refactoring and cleanup** — behavior-preserving structural improvements
+   under an unchanged test oracle.
+6. **New features and system extensions.**
+
+When dependencies, severity, blocking impact, and risk are equal within a tier,
+break ties using the canonical `atomic-changes` transformation-priority verb
+order: `Remove`, `Fix`, `Move`, `Rename`, `Refactor`, `Change`, `Add`,
+`Upgrade`, `Downgrade`.
+
+- **Why it is good:** Adding features on top of loose representations and slow
+  feedback loops multiplies future defects. Tightening the feedback loop and
+  shrinking the state space first makes every subsequent feature cheaper and
+  safer.
+
+## 2. Bug-fix representation gate and async bug-to-class fan-out
+
+Before writing code for any bug fix, answer two explicit questions:
+
+1. **Representation question:** *What tighter type, closed set, typestate, or
+   formal invariant makes this bug unrepresentable (instead of layering a point
+   runtime guard onto a loose representation)?*
+2. **Twins question:** *What twin stores, readers, parsers, serializers, or
+   callers share the same invariant and could harbor sibling instances of the
+   same bug class?*
+
+Split sibling remediation cleanly across a **synchronous** and an
+**asynchronous** boundary so foreground progress never stalls while whole
+defect classes still get closed:
+
+1. **Synchronous instance fix (foreground commit):** Apply the representation
+   tightening (or minimal fix) plus a direct regression test. Update every
+   compiler-enforced caller and any obvious same-file or same-module twin in
+   the same atomic commit, with isolated per-public-function 4-axis coverage
+   (unit suite alone and property suite alone) and 0-survivor mutation checking
+   on `publishable` commits.
+2. **Asynchronous bug-to-class fan-out (non-blocking task):** Immediately
+   register a decoupled sibling-sweep task in the task tracker for **every
+   confirmed production bug**, under the default presumption that siblings
+   exist elsewhere in the codebase until disproven.
+3. **Structural sweep and fast-disprove exit:** A parallel worker claims the
+   sweep task, writes a disposable structural probe (such as `ast-grep`)
+   targeting the underlying mechanism or boundary seam, backtests it at
+   `<fix-commit>~1` (see Section 3) to prove it catches the original defect,
+   and scans the repository.
+4. **Fast-disprove exit (`<5 min`) or sibling remediation:** If the backtested
+   structural query finds zero remaining matches within ~5 minutes, close the
+   sweep task cleanly with the query and `<fix-commit>~1` witness recorded as
+   evidence. Otherwise, build minimal reproducers for confirmed siblings, fix
+   them in clean atomic commits (or queue per-sibling tasks), and pass
+   diff-scoped isolated per-public-function 100% 4-axis coverage (unit suite
+   alone and applicable property suite alone, zero incidental coverage) and
+   0-survivor mutation testing before closing any `publishable` sweep task.
+
+- **Why it is good:** Tightening the type eliminates the defect class for
+  direct callers at compile time, while decoupling the repo-wide structural
+  sweep into an async lane catches cross-module siblings without stalling
+  foreground flow.
+- **Concrete example:**
+  - *Good:* A budget check fails when a zero-limit config slips past validation
+    and causes a flood. Replace `limit: u32` with `MaxConcurrentRuns`
+    (`NonZeroU16`), fix the parser and immediate same-module twin loader in the
+    same atomic commit, and queue an async sibling-sweep task that probes the
+    rest of the workspace for other raw `u32` concurrency limits.
+  - *Bad:* Add `if limit == 0 { return Ok(()); }` inside one scheduler loop
+    while leaving `limit: u32` in the struct, ignoring sibling loaders, and
+    never checking whether other limits share the same bug class.
+- **When it is overkill:** Pure cosmetic typos or test-only fixes that do not
+  reflect a production defect class.
+- **PR review signal:** A bug-fix PR that adds a defensive `if` guard deep
+  inside a consumer while leaving the loose primitive type untouched, or closes
+  a confirmed production bug with neither a twin audit nor a queued sibling
+  sweep.
+
+## 3. Historical worktree backtesting at `<fix-commit>~1`
+
+After fixing an escaped bug, ask what earlier detection technique (property
+generator shape, DST fault/oracle, formal invariant, compiler lint, AST rule,
+or structural verifier) could have caught that failure class before it shipped
+— then **test that hypothesis empirically** instead of trusting hindsight:
+
+1. Create a temporary detached worktree at the commit immediately prior to the
+   fix (`git worktree add --detach <tmp-wt> <fix-commit>~1`), before the new
+   regression test and fix existed.
+2. Apply **only** the candidate earlier-detection technique inside `<tmp-wt>`
+   and run it against the historical defective state.
+3. Record the exact observed failure witness (or negative result) and remove
+   the temporary worktree.
+4. Promote the technique only if it catches the historical defect cleanly
+   without contrived hindsight. If it fails to catch the bug, refine or discard
+   the hypothesis rather than adding ceremonial checks.
+
+- **Why it is good:** Most post-mortem "we should add a lint/check for this"
+  proposals never get tested against the bug they claim to prevent. Empirical
+  backtesting proves causal detection power before you pay the permanent
+  maintenance cost of a new gate.
+
+## 4. Recorded preferences with constraint provenance
+
+Capture recurring engineering judgments in a durable project preferences file
+rather than leaving them buried in chat threads or PR comments. Give every
+ratified preference, custom verifier check, and shrinking allowlist explicit
+**constraint provenance**:
+
+- **Name and rule** — concise, unambiguous statement.
+- **Origin (`origin_task`)** — motivating task, incident, or commit.
+- **Distinction and expected outcome** — what defect or bad pattern it prevents
+  or what property it preserves.
+- **Enforcement owner and status** — `prose/rubric`, `linter`, `ast-grep`,
+  `verifier`, `type`, or `test/proof`, explicitly tagged `active` or
+  `planned (<TASK-ID>)`.
+- **Revisit condition (`Revisit when:`)** — concrete evidence or changed
+  condition that justifies revising or retiring the rule.
+
+- **Why it is good:** Rules without provenance fossilize into cargo cult after
+  the original limitation disappears. Recording `origin_task` and `Revisit when:`
+  lets future humans and agents safely retire rules whose assumptions no longer
+  hold.
+- **Convention-preserving refactor gate:** Whenever a refactoring establishes a
+  reusable library, tooling, or structural convention (for example, moving from
+  hand-rolled string scanners to a structured parser or compiled regex), record
+  it with provenance or a mechanical check before closing the task so fresh
+  agents do not regress to the replaced pattern.
+
+## 5. Moving rules up the enforcement ladder (probe-first flag-and-fix ratchet)
+
+Whenever a preference or review correction recurs, move it out of prompt prose
+into the strongest practical mechanical layer that earns its cost:
+
+1. **Compiler / type / module visibility / formal proof** (strongest; zero
+   extra scanner maintenance).
+2. **Built-in linter** (such as strict Clippy / ESLint / compiler lints; prefer
+   auto-fix deterministically when semantics-preserving).
+3. **Lightweight structural verifier or AST rule** (such as a repo `xtask`
+   native AST check or `ast-grep` rule; prefer compiler visibility over custom
+   AST scanners whenever the language can enforce the boundary directly).
+4. **Tests, property tests, or DST oracles.**
+5. **Skill, rubric, or documented preference** (when real judgment remains).
+
+### Probe-first flag-and-fix promotion pipeline
+
+Do not invest upfront engineering effort building a permanent custom AST
+scanner only to discover a pattern never recurs, and do not leave recurring
+mechanical fixes for humans or LLMs to retype by hand. Promote patterns along
+four explicit stages:
+
+| Stage | Artifact | Behavior | When to choose |
+| --- | --- | --- | --- |
+| **Stage 0: Disposable Probe** | One-off `ast-grep` structural query | Tests `<fix-commit>~1` catch power and checks whether real siblings exist across the repo. | Always run first during a sibling sweep before writing native AST verifier code (such as a Rust `syn` check). |
+| **Tier 1: Durable Flag** | Built-in linter, native AST verifier, or `ast-grep` rule (in stacks adopting it as a CI linter) | Deterministically detects and blocks recurrence in lint/CI without mutating working trees. | Minimum permanent floor once a probe proves recurrence or high risk, and the fix requires context-sensitive judgment. |
+| **Tier 2: Flag + Opt-in Auto-Fix** | Deterministic rewrite (`--fix` / autofix command) paired with Tier 1 blocking check | Lint/CI runs check-only; developers and fixup lanes invoke the opt-in autofix command first before LLM edits and verify the diff through normal gates. | Preferred whenever a semantics-preserving, syntax-safe rewrite exists. |
+| **Tier 3: Make Unrepresentable / Prove** | Tighter type, closed enum/typestate, direct parser, or formal proof | Eliminates the bad state at compile/verify time and **retires** superseded Tier 1/2 rules via `Revisit when:`. | Triggered immediately on clear type wins or by Section 6 (Cluster Escalation). |
+
+- **Staged adoption and auto-fix safety contract:**
+  1. **Probe and backtest:** Prove the pattern hits the defect at
+     `<fix-commit>~1` and check false positives in **advisory** mode across the
+     codebase before investing in permanent verifier code.
+  2. **Mandatory auto-fix safety proof (Tier 2):** Before shipping any auto-fix
+     rewrite template, apply it to `<fix-commit>~1` (or a synthetic defective
+     fixture) and verify that the rewritten code compiles cleanly, passes
+     lints, and passes the regression test. Never wire silently mutating
+     auto-fixes into CI or pre-commit hooks.
+  3. **Clean baseline:** Fix existing violations or record an explicit finite
+     allowlist (never a silent blanket bypass).
+  4. **Atomic promotion commit:** Enable the durable check or auto-fix as
+     **blocking** in its own atomic tooling commit with full constraint
+     provenance (`origin_task`, `enforcement_owner`, `Revisit when:`), separate
+     from product feature or bug-fix commits.
+- **When it is overkill:** One-off defects whose async `<5 min` structural
+  probe from Section 2 returns zero siblings and carries low recurrence risk
+  (stop after closing the sweep task with zero-hit evidence), or rules whose
+  fix depends on non-local semantic judgment (stay at Tier 1 Flag instead of
+  adding a brittle auto-fix).
+- **PR review signal:** Building a permanent custom AST checker with no probe
+  evidence; shipping an auto-fix without a `<fix-commit>~1` compile-and-test
+  safety witness; silently mutating files inside CI or check-only commands.
+- **Suppression hygiene:** Prefer compiler-checked expected-suppression
+  attributes with explicit reasons (such as Rust
+  `#[expect(..., reason = "...")]`) over bare `#[allow(...)]` so stale
+  suppressions fail automatically once fixed. Distinguish permanent
+  **applicability exceptions** (kept beside the code with rationale) from
+  temporary **quarantines** (explicit deadline that mechanically restores hard
+  failure).
+
+## 6. Cluster-triggered architecture and proof escalation (circuit breaker)
+
+Track sibling and recurrence counts per bug class. Stop playing whack-a-mole
+with point patches or brittle lint exclusions as soon as **any** of the
+following multi-signal thresholds triggers:
+
+1. **`>= 2` confirmed siblings** discovered for the same bug class, OR
+2. **Recurrence across `>= 2` review rounds** in the same bug class or helper,
+   OR
+3. **A lint or verifier rule accumulating `>= 2` ad-hoc exclusion or
+   suppression clauses.**
+
+When the circuit breaker trips, spawn a dedicated **Architecture / Proof
+Escalation** task that explicitly evaluates three questions before writing
+another point fix:
+
+1. **Representation redesign:** Can a tighter representation (closed enum or
+   typestate, state-space minimization, single authoritative parser) make the
+   entire failure class unrepresentable?
+2. **Formal discharge:** Can a local formal proof discharge the invariant
+   universally across the input domain?
+3. **Hardened residual surface:** For any runtime surface that genuinely must
+   remain, lock it down with a durable flag/auto-fix check plus diff-scoped
+   isolated per-public-function 100% 4-axis coverage (unit suite alone and
+   applicable property suite alone) and 0-survivor mutation testing before
+   closing the escalation task.
+
+- **Retirement and coincidence exit:** When the structural upgrade lands,
+  **retire** superseded Tier 1/2 lint rules and defensive runtime checks whose
+  `Revisit when:` condition is now satisfied. If the flagged occurrences turn
+  out to be genuinely unrelated coincidences with no structural simplification,
+  close the escalation task with an explicit recorded rationale rather than
+  inventing a speculative abstraction.
+- **Why it is good:** Check-style point patches frequently breed secondary bugs
+  and exponential edge-case combinations. Escalating as soon as a bug class
+  crosses the `>= 2` threshold forces a small, clean representation change
+  before technical debt compounds.
+- **Concrete example:**
+  - *Good:* Two review rounds expose lookahead bugs inside a 4-boolean parser
+    state struct (`16` representable states, `11` illegal). Escalate and
+    replace the booleans with a 5-variant closed `BarPhase` enum plus a forward
+    scanner, deleting the dead defensive branches exposed by 4-axis coverage.
+  - *Bad:* Add a fifth boolean flag and a third `if !special_case` guard while
+    adding two more `#[expect]` exclusions to keep the linter quiet.
+- **PR review signal:** A third consecutive point-patch commit touching the
+  same parser or state-machine helper without a representation redesign or
+  recorded coincidence rationale.
+
+## 7. Verify every artifact class (zero unowned invariants)
+
+Apply the same verification discipline to non-code artifacts — specs,
+glossaries, skills, docs, CI workflows, and configs — as to production code.
+Whenever adding or modifying an artifact class, ask: *"How do we verify this
+deterministically?"*
+
+- **Zero unowned invariants:** Every important structural rule belongs in
+  either:
+  1. A **fast deterministic verifier** (link integrity, frontmatter schema,
+     index parity, glossary uniqueness and scope checks, `@TAG` test bindings,
+     documented command parity, crate/port manifest sync, CI action lockfiles),
+     OR
+  2. An explicitly documented **pre-context** (loaded before execution) and/or
+     **post-context** (checked during diff review or `read-back`) review rule
+     with its `Revisit when:` condition.
+- **Verifier honesty:** Name every automated check after the exact scope it
+  actually inspects. Never label a substring scan an "AST check" or a
+  file-existence check a "manifest audit."
+
+## 8. Anti-self-grading, dual-adversarial convergence, and recursive ratcheting
+
+Treat the SDLC itself as an engineered system that must earn its context and
+maintenance cost:
+
+- **Product vs. policy separation:** Keep product commits strictly separate
+  from SDLC, SOP, skill, or gate commits. A worker executing a product task
+  never self-approves a policy change, lint relaxation, or narrowed acceptance
+  criterion; an external witness (the owner or independent reviewer) ratifies
+  policy changes.
+- **Single trailing independent reviews (default for ordinary surfaces):** Pair
+  fast foreground execution with revision-pinned, read-only independent reviews
+  (including cross-model reviews when available) centered on `daas`, `sdlc`,
+  specs, and preferences. Capture verified findings immediately into the
+  durable task tracker rather than volatile chat context.
+- **Dual-adversarial convergence gate (high-criticality `publishable`
+  surfaces):** For high-criticality `publishable` surfaces — **parsers,
+  proc-macros, TCB/kernel seams, concurrency and state machines,
+  persistence/wire formats, and security/trust boundaries** — replace a single
+  trailing review with an alternating two-method, cross-model convergence loop:
+  1. **Adversary A (Generative / Empirical Oracle — fresh external model):**
+     Builds scratch differential fuzzers, AST/model-erasing oracles,
+     cross-product probes, and asymptotic scaling benchmarks against the
+     reference implementation or spec, reporting only verified concrete
+     reproducers.
+  2. **Adversary B (Analytical / Grammar & Sibling Auditor — fresh independent
+     auditor):** Audits line-by-line against the formal grammar or spec, checks
+     state-space invariants and termination monotonicity, sweeps sibling files,
+     and verifies hygiene.
+  3. **Back-to-back `CLEAN` stopping rule:** Fix every agreed finding on the
+     unshared branch (accumulating `fixup!` commits cleanly while intermediate
+     rounds stay on fast gates + deterministic coverage) and alternate
+     adversaries. Exit **only** when Adversary A and an immediately adjacent
+     Adversary B run on the **exact same unchanged tree** and **both** return
+     `VERDICT: CLEAN`. Any code edit resets convergence.
+  4. **Dual circuit breaker:** (a) If the same bug class or helper recurs
+     across `>= 2` rounds, trip Section 6 immediately (stop patching and
+     redesign); (b) enforce a **hard operator escalation pause at 6 total
+     rounds** without convergence so the owner decides whether to redesign or
+     authorize additional rounds rather than grinding indefinitely.
+  5. **Tree-preserving unshared history normalization:** After convergence (and
+     strictly on unshared branches — never rewriting already-published shared
+     history), autosquash/normalize loop `fixup!` commits into their owning
+     atomic commits, assert byte-identical tree hash between the converged
+     pre-rewrite `HEAD` (`PRE_TREE`) and post-rewrite `HEAD` (`POST_TREE`,
+     `PRE_TREE == POST_TREE`), and pass per-commit diff-scoped gates (including
+     isolated per-public-function 4-axis coverage and 0-survivor mutation
+     testing).
+  - *When it is overkill:* Ordinary CLI wiring, thin glue, prose docs, and
+    `provisional` spikes (use a single trailing independent review instead).
+  - *PR review signal:* Declaring a parser, proc-macro, or kernel-seam rewrite
+    complete after one self-review or after only one review method without
+    testing both empirical counterexamples and formal grammar/sibling parity.
+- **Parent Q&A as a durable-context sensor:** Whenever a fresh subagent must
+  ask a clarifying question to proceed, answer concisely to unblock **and**
+  fold the missing invariant, glossary term, or decision back into durable
+  repository artifacts before closing the task so the next fresh worker never
+  hits the same gap.
+- **Reasoning provenance vs. retrospective inference:** Keep current intended
+  behavior (specs/proofs), current implemented behavior (code/tests), and
+  recorded rationale (commit messages, decision logs) distinct. When
+  reconstructing unrecorded past intent, label it explicitly as `inferred` with
+  its supporting evidence.
+- **Post-milestone ratchet and compaction:** Schedule explicit ratchet passes
+  after milestones to promote recurring friction, validate updated skills and
+  SOPs with `read-back` (confirming a fresh lower-power agent interprets them
+  faithfully without inventing rules), bump `metadata.version` on governing
+  changes, and **deliberately prune and compact** rules, lints, duplicate
+  types, and abstractions that stop paying rent.
