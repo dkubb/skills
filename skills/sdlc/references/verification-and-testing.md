@@ -87,6 +87,20 @@ unit tests and applicable property tests. Private helpers must reach full
 coverage and mutation kills through their same-module public callers rather
 than dedicated private test harnesses.
 
+- **Black-box standalone test suites (preferred layout):** Place unit and
+  property tests outside `src/` in standalone black-box test targets (in Rust,
+  external `[[test]]` binaries such as `tests/unit` and `tests/property`,
+  alongside `tests/integration/`; in Go, external `*_test` packages; in
+  TypeScript/Python, separate test suites importing only the package's public
+  exports) rather than inline or `#[path]`-mounted white-box modules inside
+  `src/`. The compiler or package boundary then enforces public-API-only
+  testing natively and deleting `src/` leaves 100% of unit, property, and
+  integration tests intact. When migrating a legacy white-box codebase, bridge
+  cleanly in two steps: first enforce public-API-only imports via a shrinking
+  allowlist (during which the repository's documented transitional layout
+  governs), then switch to standalone external test binaries once the
+  project's isolated runner supports them.
+
 ### Unit test discipline (validation)
 
 - **Why it is good:** Unit tests are fast, deterministic, minimal pins of exact
@@ -211,6 +225,74 @@ mutants** in each applicable suite.
      check rather than fabricating impossible internal values to keep it alive.
   4. **Never run in-place mutators concurrently** in the same checkout because
      source mutation and restoration collide.
+
+### Isolated coverage + mutation workflow (Rust reference tool: `rust-test-isolator` / `rti`)
+
+Adopt an isolated per-function coverage and mutation runner directly in the
+SDLC so every changed public function is graded independently without
+incidental coverage from unrelated callers. In Rust repositories, use
+[rust-test-isolator](https://github.com/dkubb/rust-test-isolator) (`rti`,
+paired with `cargo-mutants` for plain Rust or `cargo-verus-mutants` for Verus
+workspaces); in other ecosystems, preserve the same obligation using the
+strongest supported coverage axes, per-module coverage filters, and targeted
+mutation runs.
+
+- **Core commands by lifecycle trigger** (pass `--jobs <N>`, such as `--jobs 4`,
+  to bound worker concurrency):
+  - *Single function (optional inner loop for `publishable` work, or pre-edit
+    characterization baseline):*
+    `rti --jobs 4 --coverage --mutate --function <FILE> <QUALIFIED_NAME>`.
+  - *Working diff or commit (`publishable` commit gate):*
+    `rti --jobs 4 --coverage --mutate --verbose` (working tree vs. `HEAD` plus
+    skipped-file diagnostics), or
+    `rti --jobs 4 --json --coverage --mutate HEAD` /
+    `rti --jobs 4 --json --coverage --mutate <A>..<B>` /
+    `rti --jobs 4 --json --coverage --mutate <A>..` (machine-readable JSON
+    over a commit, commit range, or open-ended base-to-working-tree diff).
+  - *Workspace-wide coverage drift audit (periodic / deep audit):*
+    `rti --jobs 4 --coverage --all-functions --fail-fast` (or add `--mutate`
+    for full-workspace mutation sweeps).
+- **Suite layout and naming contract:** Mirror each public function's module
+  path under standalone external `[[test]]` binaries (`tests/unit` and
+  `tests/property`) — or legacy `#[cfg(test)] mod tests` / `mod proptests`
+  while migrating — so the runner discovers `<mod>::<owner>::*` (and
+  `<mod>::{tests,proptests}::<owner>::*`) deterministically for both unit and
+  property suites:
+  - Inherent methods: `<mod>::tests::<type>::<method>` (snake_case).
+  - Trait impls: `<mod>::tests::<type>::<trait>::<method>`, omitting the
+    repeated segment when trait and method share a name (for example,
+    `foo::default`, `foo::from::u8`); non-nominal owners use `array`, `slice`,
+    `unit`, and `tuple_N`.
+  - Shared test helpers: place shared fixtures inside `mod test_support`,
+    never as free `#[cfg(test)] fn` items at module scope (which RTI rejects
+    as unowned executables).
+- **Reproducible property seeds and honest outcomes:** Pin the property PRNG
+  seed during `--coverage` (`PROPTEST_RNG_SEED=0`, RTI's default) while
+  keeping deterministic unit tests solely responsible for 100% workspace
+  coverage independence. Record zero-mutant functions explicitly rather than
+  ignoring them, inspect each survivor's `file:line:column` and
+  `original => replacement` diff (`SURVIVED file:line:col [suite] ...`), land
+  pre-existing coverage backfills in a separate prior commit, and finish all
+  file edits before invoking `rti` (wait for it to exit before editing again).
+- **Exit semantics and failure reporting:** Always preserve the real exit code
+  (never pipe `rti` through `head` or `tee` without `set -o pipefail`):
+  - Exit `0` = all selected coverage and mutation obligations passed.
+  - Exit `1` = completed, but at least one function is uncovered or at least
+    one mutant survived.
+  - Exit `2` = invalid invocation, incomplete run, or superseded by a
+    concurrent edit — never treat exit `2` as pass; read the error and
+    `events.jsonl` log. When adding a new struct or enum to a macro-using file
+    and RTI requests parent compiler evidence, capture
+    `parent_receipt=$(rti --capture-parent)` in the clean parent checkout
+    before editing and pass `RTI_PARENT_EVIDENCE="$parent_receipt"` when
+    checking the change. If the runner itself hits a bug or unexpected
+    friction, never work around it silently — record the exact command, exit
+    code, commit/tree hash, error output, and `events.jsonl` path for the
+    maintainer.
+- **When it is overkill:** Throwaway `provisional` spikes, intermediate
+  `[WIP]` / `fixup!` checkpoints, purely editorial doc edits, and thin
+  non-logic glue where isolated mutation adds noise without signal.
+
 - **PR review signal:** Tests that exercise code without asserting return
   values or side effects; high coverage with weak substring assertions
   (`contains`) where exact assertions would kill mutants; surviving mutants
@@ -297,11 +379,11 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
 
 | Lifecycle trigger | Required verification | Keep out of this tier |
 |---|---|---|
-| **Inner edit loop** | Narrowest compile check, targeted unit/doc tests, or single-function coverage + mutation check. | Full CI, full coverage, full-workspace mutation, deep DST sweeps. |
+| **Inner edit loop** | Narrowest compile check, targeted unit/doc tests, or single-function isolated coverage + mutation check (`rti --coverage --mutate --function ...`). | Full CI, full coverage, full-workspace mutation, deep DST sweeps. |
 | **`provisional` / `[WIP]` / convergence `fixup!` checkpoint** (unshared branch) | Fast dev loop: format check, compile check, lints, targeted tests, doc lint (if docs changed). | Full coverage, mutation sweeps, deep DST sweeps. |
-| **`publishable` atomic commit / hardening closure** | Fast dev loop + structural verifiers + applicable local formal checks + fast diff-scoped isolated per-public-function 100% 4-axis coverage (unit suite alone and applicable property suite alone) and 0-survivor mutation check (required before closing any `publishable` sibling-sweep or cluster-escalation task/commit where function-scoped mutation tooling is adopted). | Full-workspace mutation sweeps, heavy mutation without fast diff-scoped tooling, long DST sweeps, heavy fuzzing. |
+| **`publishable` atomic commit / hardening closure** | Fast dev loop + structural verifiers + applicable local formal checks + fast diff-scoped isolated per-public-function 100% 4-axis coverage (unit suite alone and applicable property suite alone) and 0-survivor mutation check (`rti --coverage --mutate` in Rust; required before closing any `publishable` sibling-sweep or cluster-escalation task/commit where function-scoped mutation tooling is adopted). | Full-workspace mutation sweeps, heavy mutation without fast diff-scoped tooling, long DST sweeps, heavy fuzzing. |
 | **Pre-push / PR / milestone `HEAD` gate** | Full bounded CI, strict 4-axis deterministic coverage (100% where adopted), doc build, dependency/license audit, formal checks, zero `[WIP]`/`fixup!` commits, commit-message and plan reconciliation, and dual-adversarial `CLEAN` convergence with unshared-branch `PRE_TREE == POST_TREE` normalization (pre-rewrite converged `HEAD` vs. post-rewrite `HEAD`, see [`recursive-improvement.md`](./recursive-improvement.md) §8) on high-criticality `publishable` surfaces. | Unbounded fuzzing or full-workspace mutation sweeps inside standard CI. |
-| **Periodic / explicit deep audit** | Full-workspace mutation audit, multi-seed DST sweep, DST coverage plateau audit, DST oracle mutation check, primitive-obsession burn-down. | Never wire into everyday edit loop or `pre-push`. |
+| **Periodic / explicit deep audit** | Full-workspace isolated coverage and mutation audit (`rti --coverage --all-functions --jobs N` / `--mutate`), multi-seed DST sweep, DST coverage plateau audit, DST oracle mutation check, primitive-obsession burn-down. | Never wire into everyday edit loop or `pre-push`. |
 
 - **Gate Honesty rules:**
   1. A command is a gate only when it exits non-zero on threshold violation by

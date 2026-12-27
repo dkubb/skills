@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v3"
+  version: "2026-12-v4"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -95,6 +95,11 @@ Compose focused skills for their owned methods instead of duplicating them:
 - [trailblazer](../trailblazer/SKILL.md) — pipelined parallel worktree lanes
   separating fast foreground exploration from trailing verification and fold
   lanes.
+- [rust-test-isolator](https://github.com/dkubb/rust-test-isolator) (`rti`,
+  when adopted in Rust repositories) — isolated per-public-function 4-axis
+  coverage and mutation runner
+  (`rti --coverage --mutate`, `--function`, `--all-functions`) over standalone
+  black-box unit and property suites.
 
 Load only the local references needed for the task:
 
@@ -103,10 +108,11 @@ Load only the local references needed for the task:
   versioning, state transitions, error handling, and parsing hierarchy with
   concrete examples and why they work.
 - [`references/verification-and-testing.md`](./references/verification-and-testing.md)
-  — prevent-at-strongest-layer ladder, local proofs, isolated unit and
-  property tests, deterministic 4-axis coverage, 0-survivor mutation testing,
-  Gherkin-first specs, deterministic simulation testing (DST), tiered gates,
-  and commit strategies.
+  — prevent-at-strongest-layer ladder, local proofs, isolated black-box unit
+  and property tests, deterministic 4-axis coverage, 0-survivor mutation
+  testing, isolated coverage + mutation workflow (`rust-test-isolator` /
+  `rti`), Gherkin-first specs, deterministic simulation testing (DST), tiered
+  gates, and commit strategies.
 - [`references/recursive-improvement.md`](./references/recursive-improvement.md)
   — prevention-first prioritization, sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, probe-first
@@ -188,8 +194,12 @@ Load [`references/verification-and-testing.md`](./references/verification-and-te
 4. Enforce **strict 4-axis execution coverage** (regions, functions, lines,
    branches) backed by **deterministic non-random tests** before judging
    mutation results.
-5. Run **mutation testing** targeting 0 surviving mutants per suite, treating
-   survivors as design, simplification, or assertion signals.
+5. Run **isolated coverage and mutation testing** (in Rust, via
+   `rust-test-isolator` / `rti --coverage --mutate`) targeting 100% 4-axis
+   coverage and 0 surviving mutants per suite independently (unit alone and
+   property alone), preferring standalone black-box external unit and property
+   suites and treating survivors as design, simplification, or assertion
+   signals.
 6. Use **Deterministic Simulation Testing (DST)** with independent non-circular
    oracles and seeded faults to explore composed behavior and discover
    invariants, then graduate durable invariants upward into types and proofs.
