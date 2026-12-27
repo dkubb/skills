@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v2"
+  version: "2026-12-v3"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -111,7 +111,8 @@ Load only the local references needed for the task:
   — prevention-first prioritization, sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, probe-first
   flag-and-fix promotion, cluster-triggered architecture/proof escalation,
-  verifying every artifact class, dual-adversarial convergence, and
+  verifying every artifact class, current-state-only documentation (no ADRs
+  or historical snapshots in `main`), dual-adversarial convergence, and
   anti-self-grading loops.
 - [`references/symbiote-convergence.md`](./references/symbiote-convergence.md)
   — mapping between this portable skill and project-specific `symbiote-sdlc`
@@ -235,6 +236,11 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   the `>= 2` recurrence redesign trigger and a 6-round hard operator pause,
   followed by tree-preserving normalization on unshared branches asserting
   `PRE_TREE == POST_TREE` across the autosquash/rewrite).
+- Keep every checked-in prose document on `main` describing **only current
+  state (`now`)** and confine planned work solely to the authoritative task
+  tracker; never keep ADRs, dated audit snapshots, or resolved migration or
+  request logs on `main` (Git history preserves past states). Delete legacy
+  audit docs once their invariants live in code, specs, or verifiers.
 - Keep product changes and SDLC/policy changes in separate atomic commits.
   Never allow a worker to self-approve policy relaxations or weaken gates.
 - Give every ratified preference, custom check, and allowlist explicit
@@ -264,5 +270,8 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   point-patching, and high-criticality `publishable` surfaces passed
   back-to-back dual-adversarial `CLEAN` convergence with
   `PRE_TREE == POST_TREE` normalization on unshared branches.
-- Product commits and SDLC/policy commits remain separate, and every promoted
-  rule carries provenance, an enforcement owner, and a revisit condition.
+- Product commits and SDLC/policy commits remain separate, checked-in docs
+  describe only current state (with planned state only in the task tracker
+  and history in Git — no ADRs or stale historical snapshots), and every
+  promoted rule carries provenance, an enforcement owner, and a revisit
+  condition.

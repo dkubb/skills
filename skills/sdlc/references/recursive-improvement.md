@@ -269,6 +269,57 @@ deterministically?"*
 - **Verifier honesty:** Name every automated check after the exact scope it
   actually inspects. Never label a substring scan an "AST check" or a
   file-existence check a "manifest audit."
+- **Current-state documentation (docs describe `now`; Git holds history):**
+  Operationalizes `daas`'s *Preservation is separate from exposure* principle
+  for checked-in prose on `main`. Every checked-in narrative or specification
+  document on `main` (`README.md`, architecture/verification docs, living
+  specs, preferences, skills) must describe **only the current state today**
+  (temporary exploratory notes belong on `provisional` branches or scratch
+  artifacts, not on `main`).
+  - **Planned state belongs in one place:** Track planned or future work
+    exclusively in the repository's single authoritative task tracker, never
+    duplicated across prose docs as "future phases" or open audit backlogs.
+  - **No ADRs or historical snapshots on `main`:** Do not commit append-only
+    ADR directories (`docs/adr/`), dated audit snapshots, or resolved
+    feature-request or migration logs into `main`. Git history (commits,
+    diffs, tags, PR records) and task-tracker decision entries preserve how
+    the system evolved. Short provenance tags (`origin_task`, `Revisit when:`)
+    on live rules and active N-1→N upgrade guides for currently supported
+    compatibility windows are current-state facts, not historical snapshots.
+  - **Delete on resolution:** When a legacy audit, migration note, or
+    upstream-request tracker is resolved or replaced by a live mechanical
+    check, **delete the document** (and any historical-snapshot allowlist
+    shielding its broken links) rather than keeping it with a "Historical
+    snapshot" disclaimer banner. Distill any still-active invariants into live
+    specs, preferences, types, or deterministic verifiers first.
+  - **Enforcement boundary:** Enforce `now`-only prose through PR review and
+    deletion of historical-snapshot allowlists — do not build brittle regex
+    linters that reject dates or past-tense verbs in normal technical prose.
+  - *Why it is good:* Humans and especially LLM agents read working-tree
+    documents on `main` as authoritative present truth. Keeping historical
+    snapshots or superseded ADRs on `main` poisons retrieval and causes wrong
+    or suboptimal decisions — while adding maintenance drag to keep dead
+    references allowlisted.
+  - *Concrete example:*
+    - *Good:* Delete a dated `docs/primitive-audit.md` once its blocking static
+      verifier replaces it, and delete `docs/upstream-requests.md` once every
+      request ships upstream; record live guarantees in current architecture or
+      verification docs and rely on `git log` for archaeology.
+    - *Bad:* Retain `docs/primitive-audit.md` behind a `> Historical snapshot`
+      banner and add a `HISTORICAL_SNAPSHOT_ALLOWLIST` entry in the
+      doc-reference checker so its stale paths stop breaking CI, or keep
+      `docs/adr/0012-old-queue.md` on `main` after replacing the queue.
+  - *When it is overkill / explicit exceptions:* (1) Public release notes
+    (`CHANGELOG.md`) for versioned releases consumed by external users; (2)
+    dedicated knowledge or evidence-archive repositories (or explicitly
+    isolated raw-archive directories clearly excluded from active working
+    context when ratified by the owner); and (3) machine-validated ledgers
+    consumed by active repository tooling (such as commit-trailer task-ID
+    registries), kept clearly distinct from narrative prose.
+  - *PR review signal:* Adding a new ADR directory, adding a "Historical
+    snapshot" or "Historical context" disclaimer banner to a stale prose doc
+    instead of updating or deleting it, or leaving a resolved audit or request
+    file checked into `docs/`.
 
 ## 8. Anti-self-grading, dual-adversarial convergence, and recursive ratcheting
 
@@ -330,9 +381,10 @@ maintenance cost:
   hits the same gap.
 - **Reasoning provenance vs. retrospective inference:** Keep current intended
   behavior (specs/proofs), current implemented behavior (code/tests), and
-  recorded rationale (commit messages, decision logs) distinct. When
-  reconstructing unrecorded past intent, label it explicitly as `inferred` with
-  its supporting evidence.
+  recorded rationale (commit messages, PR records, and task-tracker decision
+  entries — not checked-in ADR prose on `main`) distinct. When reconstructing
+  unrecorded past intent, label it explicitly as `inferred` with its supporting
+  evidence.
 - **Post-milestone ratchet and compaction:** Schedule explicit ratchet passes
   after milestones to promote recurring friction, validate updated skills and
   SOPs with `read-back` (confirming a fresh lower-power agent interprets them
