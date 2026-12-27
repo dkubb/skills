@@ -331,49 +331,69 @@ maintenance cost:
   never self-approves a policy change, lint relaxation, or narrowed acceptance
   criterion; an external witness (the owner or independent reviewer) ratifies
   policy changes.
-- **Single trailing independent reviews (default for ordinary surfaces):** Pair
-  fast foreground execution with revision-pinned, read-only independent reviews
-  (including cross-model reviews when available) centered on `daas`, `sdlc`,
-  specs, and preferences. Capture verified findings immediately into the
-  durable task tracker rather than volatile chat context.
-- **Dual-adversarial convergence gate (high-criticality `publishable`
-  surfaces):** For high-criticality `publishable` surfaces — **parsers,
-  proc-macros, TCB/kernel seams, concurrency and state machines,
-  persistence/wire formats, and security/trust boundaries** — replace a single
-  trailing review with an alternating two-method, cross-model convergence loop:
-  1. **Adversary A (Generative / Empirical Oracle — fresh external model):**
-     Builds scratch differential fuzzers, AST/model-erasing oracles,
-     cross-product probes, and asymptotic scaling benchmarks against the
-     reference implementation or spec, reporting only verified concrete
-     reproducers.
-  2. **Adversary B (Analytical / Grammar & Sibling Auditor — fresh independent
-     auditor):** Audits line-by-line against the formal grammar or spec, checks
-     state-space invariants and termination monotonicity, sweeps sibling files,
-     and verifies hygiene.
-  3. **Back-to-back `CLEAN` stopping rule:** Fix every agreed finding on the
-     unshared branch (accumulating `fixup!` commits cleanly while intermediate
-     rounds stay on fast gates + deterministic coverage) and alternate
-     adversaries. Exit **only** when Adversary A and an immediately adjacent
-     Adversary B run on the **exact same unchanged tree** and **both** return
-     `VERDICT: CLEAN`. Any code edit resets convergence.
-  4. **Dual circuit breaker:** (a) If the same bug class or helper recurs
-     across `>= 2` rounds, trip Section 6 immediately (stop patching and
-     redesign); (b) enforce a **hard operator escalation pause at 6 total
-     rounds** without convergence so the owner decides whether to redesign or
-     authorize additional rounds rather than grinding indefinitely.
-  5. **Tree-preserving unshared history normalization:** After convergence (and
-     strictly on unshared branches — never rewriting already-published shared
-     history), autosquash/normalize loop `fixup!` commits into their owning
-     atomic commits, assert byte-identical tree hash between the converged
-     pre-rewrite `HEAD` (`PRE_TREE`) and post-rewrite `HEAD` (`POST_TREE`,
-     `PRE_TREE == POST_TREE`), and pass per-commit diff-scoped gates (including
-     isolated per-public-function 4-axis coverage and 0-survivor mutation
-     testing).
-  - *When it is overkill:* Ordinary CLI wiring, thin glue, prose docs, and
-    `provisional` spikes (use a single trailing independent review instead).
-  - *PR review signal:* Declaring a parser, proc-macro, or kernel-seam rewrite
-    complete after one self-review or after only one review method without
-    testing both empirical counterexamples and formal grammar/sibling parity.
+- **Pre-finalization adversarial cross-model review (all non-trivial
+  `publishable` PRs):** Require independent second and third opinions **before
+  finalizing or merging** every non-trivial `publishable` PR — not merely as
+  optional trailing background review after moving on. Keep every reviewer
+  strictly read-only on the target checkout and branch (any scratch reproducer
+  runs in an isolated temporary directory, never modifying the reviewed
+  checkout), revision-pinned to `<base>..<head>`, using an external reviewer
+  from a **different model family** than the PR author and applying the active
+  rubric pack (`code-review`, `git-review`, `atomic-changes`, `daas`, `sdlc`,
+  and the repository's living specs, glossary, and preferences). Scale
+  reviewer effort and convergence depth by criticality:
+  - **Everyday substantive `publishable` PRs (standard tier):** Run an
+    everyday-tier **external cross-model reviewer** alongside a fresh
+    everyday-tier **internal reviewer** in parallel before finalizing. Fix
+    confirmed findings prior to merge (recording explicit rationale for any
+    rejected finding and re-verifying the fix with the reporting reviewer,
+    plus capturing out-of-scope discoveries in the durable task tracker).
+    Trailing background reviews can still run during fast foreground
+    `trailblazer` iteration, but do not replace the pre-finalization pass.
+  - **High-criticality `publishable` surfaces (high-risk / frontier tier —
+    dual-adversarial convergence):** For **parsers, proc-macros, TCB/kernel
+    seams, concurrency and state machines, persistence/wire formats, and
+    security/trust boundaries**, escalate both reviewers to high-effort /
+    frontier-tier models and run an asymmetric two-method convergence loop:
+    1. **Adversary A (Generative / Empirical Oracle — fresh frontier external
+       model):** Builds scratch differential fuzzers, AST/model-erasing
+       oracles, cross-product probes, and asymptotic scaling benchmarks in an
+       isolated temp directory against the reference implementation or spec,
+       reporting only verified concrete reproducers alongside rubric findings.
+    2. **Adversary B (Analytical / Grammar & Sibling Auditor — fresh frontier
+       internal auditor):** Audits line-by-line against the formal grammar or
+       spec, checks state-space invariants and termination monotonicity,
+       sweeps sibling files, and verifies `code-review`, `git-review`,
+       `atomic-changes`, `daas`, and repository preference hygiene.
+    3. **Identical-tree `CLEAN` stopping rule:** Fix every agreed finding on
+       the unshared branch (accumulating `fixup!` commits cleanly while
+       intermediate rounds stay on fast gates + deterministic coverage). Exit
+       **only** when both Adversary A and Adversary B (run consecutively or in
+       parallel on the **exact same unchanged tree**) return `VERDICT: CLEAN`.
+       Any code edit resets both verdicts.
+    4. **Dual circuit breaker:** (a) If the same bug class or helper recurs
+       across `>= 2` rounds, trip Section 6 immediately (stop patching and
+       redesign); (b) enforce a **hard operator escalation pause at 6 total
+       rounds** without convergence so the owner decides whether to redesign
+       or authorize additional rounds rather than grinding indefinitely.
+    5. **Tree-preserving unshared history normalization:** After convergence
+       (and strictly on unshared branches — never rewriting already-published
+       shared history), autosquash/normalize loop `fixup!` commits into their
+       owning atomic commits, assert byte-identical tree hash between the
+       converged pre-rewrite `HEAD` (`PRE_TREE`) and post-rewrite `HEAD`
+       (`POST_TREE`, `PRE_TREE == POST_TREE`), and pass per-commit diff-scoped
+       gates (including isolated per-public-function 4-axis coverage and
+       0-survivor mutation testing).
+  - *Explicit trivial exemptions (when adversarial review is overkill):*
+    Tracker-only task-registration PRs, cut-and-dry bug-hunter reproducer +
+    task PRs (where a deterministic failing reproducer already proves the
+    claim), purely mechanical typo fixes, and `provisional` spikes rely on
+    mechanical gates rather than adversarial review.
+  - *PR review signal:* Merging a substantive product or policy PR with only
+    author self-review; omitting `code-review` / `git-review` /
+    `atomic-changes` rubrics from the review prompt; or declaring a parser,
+    proc-macro, or kernel-seam rewrite complete without both empirical
+    counterexample probing and formal grammar/sibling parity.
 - **Parent Q&A as a durable-context sensor:** Whenever a fresh subagent must
   ask a clarifying question to proceed, answer concisely to unblock **and**
   fold the missing invariant, glossary term, or decision back into durable

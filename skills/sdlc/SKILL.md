@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v4"
+  version: "2026-12-v5"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -209,9 +209,9 @@ Load [`references/verification-and-testing.md`](./references/verification-and-te
    and property alone) and 0-survivor mutation on `publishable` commits
    (including sibling-sweep and cluster-escalation task closures) where
    function-scoped tooling is adopted (keeping heavy workspace-wide mutation
-   and fuzzing opt-in or scheduled), full bounded `HEAD` gates before
-   push/integration, dual-adversarial convergence on high-criticality
-   `publishable` surfaces, and opt-in deep sweeps for drift audits.
+   and fuzzing opt-in or scheduled), full bounded `HEAD` gates plus
+   pre-finalization adversarial cross-model review (scaled by criticality)
+   before push/integration, and opt-in deep sweeps for drift audits.
 
 ### 5. Enforce bug-fix, history, and recursive-ratchet discipline
 
@@ -238,14 +238,26 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   `>= 2` review-round recurrences in the same bug class/helper, or `>= 2`
   ad-hoc lint exclusions: stop point-patching and spawn an Architecture / Proof
   Escalation task.
-- For high-criticality `publishable` surfaces (parsers, proc-macros,
-  TCB/kernel seams, concurrency/state machines, persistence/wire formats,
-  security boundaries), require dual-adversarial convergence (alternating
-  fresh generative/empirical and analytical/grammar adversaries until
-  back-to-back `VERDICT: CLEAN` on the exact same unchanged tree, capped by
-  the `>= 2` recurrence redesign trigger and a 6-round hard operator pause,
-  followed by tree-preserving normalization on unshared branches asserting
-  `PRE_TREE == POST_TREE` across the autosquash/rewrite).
+- Require **pre-finalization adversarial cross-model review** on all but the
+  most trivial changes before finalizing or merging a `publishable` PR:
+  - *Everyday substantive `publishable` PRs:* Pair an everyday-tier external
+    cross-model reviewer alongside a fresh everyday-tier internal reviewer on
+    the revision-pinned diff (`<base>..<head>`), applying the active review
+    rubrics (`code-review`, `git-review`, `atomic-changes`, `daas`, `sdlc`,
+    and project preferences/glossary) and fixing confirmed findings before
+    merge.
+  - *High-criticality `publishable` surfaces* (parsers, proc-macros,
+    TCB/kernel seams, concurrency/state machines, persistence/wire formats,
+    security boundaries): Escalate both reviewers to high-risk/high-effort
+    frontier models and require back-to-back dual-adversarial `VERDICT: CLEAN`
+    convergence on the exact same unchanged tree (capped by the `>= 2`
+    recurrence redesign trigger and a 6-round hard operator pause, followed by
+    tree-preserving normalization on unshared branches asserting
+    `PRE_TREE == POST_TREE` across the autosquash/rewrite).
+  - *Trivial exemptions:* Tracker-only task registrations, self-evidencing
+    bug-hunter reproducer + task PRs, purely mechanical typo fixes, and
+    `provisional` spikes rely on mechanical gates rather than adversarial
+    review.
 - Keep every checked-in prose document on `main` describing **only current
   state (`now`)** and confine planned work solely to the authoritative task
   tracker; never keep ADRs, dated audit snapshots, or resolved migration or
@@ -277,9 +289,11 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   were empirically backtested at `<fix-commit>~1` before promotion.
 - Recurring bug clusters (`>= 2` siblings, review-round recurrences, or lint
   exclusions) triggered architecture/proof escalation rather than continued
-  point-patching, and high-criticality `publishable` surfaces passed
-  back-to-back dual-adversarial `CLEAN` convergence with
-  `PRE_TREE == POST_TREE` normalization on unshared branches.
+  point-patching; all non-trivial `publishable` PRs passed pre-finalization
+  adversarial cross-model rubric review (everyday tier for ordinary changes;
+  frontier-tier back-to-back dual-adversarial `CLEAN` convergence with
+  unshared-branch `PRE_TREE == POST_TREE` normalization for high-criticality
+  surfaces).
 - Product commits and SDLC/policy commits remain separate, checked-in docs
   describe only current state (with planned state only in the task tracker
   and history in Git — no ADRs or stale historical snapshots), and every
