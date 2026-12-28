@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v6"
+  version: "2026-12-v7"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -111,15 +111,17 @@ Load only the local references needed for the task:
   — prevent-at-strongest-layer ladder, local proofs, isolated black-box unit
   and property tests, deterministic 4-axis coverage, 0-survivor mutation
   testing, isolated coverage + mutation workflow (`rust-test-isolator` /
-  `rti`), Gherkin-first specs, deterministic simulation testing (DST), tiered
-  gates, and commit strategies.
+  `rti`), Gherkin-first STE specs, deterministic simulation testing (DST) with
+  planted-defect canaries and standing-hunter authority gates, clean-room
+  specification rebuild drills, tiered gates, Discovery Mode, commit
+  strategies, and minimal-DAG merge topology with ancestor-gated CI.
 - [`references/recursive-improvement.md`](./references/recursive-improvement.md)
   — prevention-first prioritization, sync/async bug-to-class fan-out,
-  `<fix-commit>~1` backtesting, constraint provenance, probe-first
-  flag-and-fix promotion, cluster-triggered architecture/proof escalation,
-  verifying every artifact class, current-state-only documentation (no ADRs
-  or historical snapshots in `main`), dual-adversarial convergence, and
-  anti-self-grading loops.
+  `<fix-commit>~1` backtesting, constraint provenance, Work Strata (`L4`–`L1`)
+  and the full preferences prose union, probe-first flag-and-fix promotion,
+  cluster-triggered architecture/proof escalation, verifying every artifact
+  class, current-state-only documentation (no ADRs or historical snapshots in
+  `main`), dual-adversarial convergence, and anti-self-grading loops.
 - [`references/symbiote-convergence.md`](./references/symbiote-convergence.md)
   — mapping between this portable skill and project-specific `symbiote-sdlc`
   bindings to guide convergence without losing invariants.
@@ -137,9 +139,12 @@ Load only the local references needed for the task:
   4. Implementation, types, tests, and recorded execution evidence.
 - Scale rigor to criticality, declared maturity (`provisional` exploration
   such as an unshared spike, `[WIP]` checkpoint, or draft PR vs. `publishable`
-  code ready for merge or release), and adopted project tooling. Apply
-  preferred techniques where they earn their cost, and name explicit exceptions
-  rather than silently skipping them.
+  code ready for merge or release), and adopted project tooling. When using a
+  `provisional` **Discovery Mode** spike, extract its discovered contracts,
+  invariants, and tests and regenerate the `publishable` implementation cleanly
+  rather than letting spike shortcuts harden into `main`. Apply preferred
+  techniques where they earn their cost, and name explicit exceptions rather
+  than silently skipping them.
 - Treat language and tooling examples in this skill's references (such as Rust
   `NonZero*`, `proptest!`, `#[expect]`, or `xtask`) as concrete illustrations;
   preserve the underlying obligation using the equivalent mechanism in the
@@ -280,10 +285,12 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
 - Keep product changes and SDLC/policy changes in separate atomic commits.
   Never allow a worker to self-approve policy relaxations or weaken gates.
 - Give every ratified preference, custom check, and allowlist explicit
-  constraint provenance (`origin_task`, `enforcement_owner`, active vs.
-  `planned`, and `Revisit when:`), promote recurring rules up the enforcement
-  ladder through staged adoption, verify every artifact class, and prune rules
-  that stop paying rent.
+  constraint provenance (`stratum`, `origin_task`, `enforcement_owner`, active
+  vs. `planned`, and `Revisit when:`), stratify worker context by Work Stratum
+  (`L4`–`L1`) while keeping the full preferences prose union
+  (`Deterministic Tools ∪ Residual Prose`) human-auditable, promote recurring
+  rules up the enforcement ladder through staged adoption, verify every
+  artifact class, and prune rules that stop paying rent.
 
 ## Validation Checklist
 

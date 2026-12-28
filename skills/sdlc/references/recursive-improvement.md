@@ -128,6 +128,9 @@ ratified preference, custom verifier check, and shrinking allowlist explicit
 **constraint provenance**:
 
 - **Name and rule** — concise, unambiguous statement.
+- **Work Stratum (`stratum`)** — `L4 Governance`,
+  `L3 Architecture and Boundaries`, `L2 Contracts and Data Models`, or
+  `L1 Concrete Execution and Triage`.
 - **Origin (`origin_task`)** — motivating task, incident, or commit.
 - **Distinction and expected outcome** — what defect or bad pattern it prevents
   or what property it preserves.
@@ -146,6 +149,27 @@ ratified preference, custom verifier check, and shrinking allowlist explicit
   hand-rolled string scanners to a structured parser or compiled regex), record
   it with provenance or a mechanical check before closing the task so fresh
   agents do not regress to the replaced pattern.
+- **Work Strata (`L4`–`L1`), stratified context loading, and the full
+  preferences prose union:** Classify every preference and rubric into one of
+  four Work Strata so fresh workers load only their active stratum (plus one
+  adjacent stratum when crossing a boundary) and always-on compact hard
+  constraints (authority order, handoff schema, and non-negotiable safety or
+  verification bans) instead of reading the entire SOP wholesale:
+  1. **`L4` Governance:** Planning, prioritization, merge topology, and SDLC
+     evolution.
+  2. **`L3` Architecture and Boundaries:** Layering, ports, tooling baseline,
+     and supply-chain boundaries.
+  3. **`L2` Contracts and Data Models:** Domain types, behavioral specs,
+     formal proofs, glossary terms, and oracle contracts.
+  4. **`L1` Concrete Execution and Triage:** Local code hygiene, test suites,
+     lint hygiene, and implementation mechanics.
+
+  Keep a single human-readable **preferences prose union**
+  (`Deterministic Tools ∪ Residual Prose`) generated from tool descriptors plus
+  residual prose entries. Once a preference is 100% mechanically enforced with
+  readable prose metadata inside its enforcing tool, graduate it out of
+  residual prose to shrink worker context while auditing the complete union
+  periodically for contradictions and value trade-offs.
 
 ## 5. Moving rules leftward along the unified ladder (probe-first flag-and-fix ratchet)
 

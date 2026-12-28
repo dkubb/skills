@@ -334,6 +334,22 @@ modality).
   3. **Lockstep commits:** Iterate spec and code until they agree at the
      specificity proper to each medium, and commit them together — never defer
      specs to a trailing wrap-up commit.
+  4. **Simplified Technical English (STE) modes:** Use **Strict** STE (active
+     voice, short single-idea sentences, no semicolons, one word per meaning,
+     approved glossary terms) for behavioral specs, docstrings, error
+     messages, and inter-agent instructions. Use **STE-flavored** prose
+     (relaxed sentence-length and vocabulary limits while keeping active voice
+     and glossary clarity) for READMEs and PR descriptions. Always preserve
+     safety qualifiers, negations, and modal precision (`must`, `must not`,
+     `may`).
+  5. **Clean-room specification rebuild drill (periodic audit):** For modules
+     covered by standalone external black-box tests (which pin the public
+     signatures alongside docs and specs), export a history-free snapshot
+     (`git archive`), delete `src/`, and rebuild from specs and external
+     black-box tests alone (**Phase A**), then compile downstream consumers
+     against the rebuilt module (**Phase B**). File every missing contract
+     detail or implicit coupling back into living specs or the task tracker
+     rather than preserving a narrative drill log in prose docs.
 - **PR review signal:** New public behavior with no behavioral spec; Gherkin
   leaking Rust/TypeScript symbol names or test-double names; `@TAG` referenced
   only in a bare comment rather than an executable test.
@@ -379,10 +395,21 @@ independent invariant oracles.
      compile-time or construction-time witness as the graduation check, and
      retire the runtime oracle assertion only once mutation testing proves the
      type or proof makes it redundant.
+  5. **Planted-defect canary and standing-hunter authority gate:** A silent
+     continuous hunter is indistinguishable from a broken one. Before trusting
+     any unattended continuous DST or randomized-testing fleet, run a
+     **planted-defect canary pre-flight** that injects known bugs and proves
+     the hunter detects them and writes byte-verified receipts (digest
+     checked against artifact bytes). Require versioned execution receipts
+     (`format_version`, revision, seed window, and outcome) on both pass and
+     failure before advancing seed cursors (never credit a bare zero exit
+     code), and require explicit per-launch owner instruction before starting
+     long-running background exploration loops.
 - **PR review signal:** Oracle reusing production logic to compute expected
   outcomes; `.sort()` masking ordering bugs in replay/confluence checks; new
   product enum variant swallowed by a wildcard `_ =>` arm in the simulator;
-  fault-injection logic lacking a negative-control test.
+  fault-injection logic lacking a negative-control test; standing exploration
+  loop advancing seed cursors without verified execution receipts.
 
 ## 8. Tiered verification cadence, gate honesty, and commit strategies
 
@@ -418,3 +445,36 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      lane for feature shapes while trailing lanes handle independent review,
      coverage/mutation backfill (`fixup!`), atomic fold, and integration onto
      the true branch.
+  4. **Discovery Mode lane (high-uncertainty exploration):** For genuinely
+     uncertain designs, run a bounded `provisional` spike to discover real
+     constraints, **extract** the resulting behavioral specs, types,
+     invariants, and black-box tests, and **clean-room regenerate** the
+     `publishable` implementation from those artifacts rather than polishing
+     spike shortcuts into `main`.
+- **Minimal-DAG merge topology and ancestor-gated pipelined CI:** Keep shared
+  history clean and parallelizable across arbitrary base branches
+  (`main -> child -> grandchild`):
+  1. **Zero redundant merges:** Fast-forward directly with no merge commit
+     when `origin/<base>` has not moved; fail closed on any merge whose
+     parents are ancestor-comparable.
+  2. **Canonical parent order:** When base and feature branches diverge or a
+     task integrates two or more prerequisites, create a local non-redundant
+     merge commit with exact parent order `[base_oid, feature_head]`
+     (`parent_1 == origin/<base>`, never a GitHub UI merge/squash/rebase
+     button or reversed foxtrot merge; land by fast-forwarding the locally
+     verified exact SHA). If `origin/<base>` advances during CI, reset the
+     candidate integration ref to the new `base_oid` and re-merge
+     `feature_head` rather than stacking merge-on-merge.
+  3. **Published vs. unshared history:** Never rewrite already-published
+     shared history (`main` or shared base branches). Rebasing an unmerged PR
+     branch is explicitly permitted to fold a CI fix into the owning commit
+     (never piling fix-up commits on top of a failing commit), reduce diff
+     size, or normalize `[WIP]`/`fixup!` checkpoints into atomic commits.
+  4. **Ancestor-gated pipelined CI:** Forbid pushing new commits while a
+     parent commit's build (an earlier commit on the branch or an unmerged
+     upstream base) is failing; permit pushing while a parent build is still
+     running (letting CI cancel the superseded run). Never treat `cancelled`
+     as passed on its own — accept a cancelled ancestor strictly inside
+     `base..HEAD` only when a later commit containing it passed all required
+     checks — and block merging on any failing or still-running ancestor
+     commit (including an unmerged stacked base).
