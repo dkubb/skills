@@ -457,20 +457,31 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
   1. **Zero redundant merges:** Fast-forward directly with no merge commit
      when `origin/<base>` has not moved; fail closed on any merge whose
      parents are ancestor-comparable.
-  2. **Canonical parent order:** When base and feature branches diverge or a
-     task integrates two or more prerequisites, create a local non-redundant
-     merge commit with exact parent order `[base_oid, feature_head]`
-     (`parent_1 == origin/<base>`, never a GitHub UI merge/squash/rebase
-     button or reversed foxtrot merge; land by fast-forwarding the locally
-     verified exact SHA). If `origin/<base>` advances during CI, reset the
-     candidate integration ref to the new `base_oid` and re-merge
-     `feature_head` rather than stacking merge-on-merge.
-  3. **Published vs. unshared history:** Never rewrite already-published
+  2. **Single target-base merge at `HEAD` (canonical parent order):** When
+     `origin/<base>` and the feature branch diverge, keep at most **one**
+     target-integration merge commit at `HEAD` with exact parent order
+     `[target_oid, feature_head]` (`parent_1 == origin/<base>`, never a GitHub
+     UI merge/squash/rebase button or reversed foxtrot merge; land by
+     fast-forwarding the locally verified exact SHA). If `origin/<base>`
+     advances during CI, reset to the new `target_oid` and re-merge
+     `feature_head` rather than accumulating a merge-on-merge staircase at
+     `HEAD`. Merges that pull **other branches** (prerequisite or sibling
+     branches) into the feature branch remain valid DAG joins and are not
+     counted as repeated target-base merges.
+  3. **Speculative merge queue:** When `PR1` already has
+     `Q1 = [origin/<base>, F1]` queued for CI, `PR2` may set its single `HEAD`
+     merge to `Q2 = [Q1, F2]` (and `PR3` to `Q3 = [Q2, F3]`) so all queued PRs
+     build in parallel. Never fast-forward `PR2` until `origin/<base> == Q1`
+     (`Q2.parent_1 == origin/<base>`). When all pass, each lands in order with
+     zero re-merge or extra CI build. If an upstream queued PR fails or is
+     evicted, drop the single disposable `HEAD` merge on downstream PRs and
+     re-merge their unchanged feature tips onto the surviving predecessor.
+  4. **Published vs. unshared history:** Never rewrite already-published
      shared history (`main` or shared base branches). Rebasing an unmerged PR
      branch is explicitly permitted to fold a CI fix into the owning commit
      (never piling fix-up commits on top of a failing commit), reduce diff
      size, or normalize `[WIP]`/`fixup!` checkpoints into atomic commits.
-  4. **Ancestor-gated pipelined CI:** Forbid pushing new commits while a
+  5. **Ancestor-gated pipelined CI:** Forbid pushing new commits while a
      parent commit's build (an earlier commit on the branch or an unmerged
      upstream base) is failing; permit pushing while a parent build is still
      running (letting CI cancel the superseded run). Never treat `cancelled`
