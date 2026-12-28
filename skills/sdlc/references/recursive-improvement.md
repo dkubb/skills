@@ -33,13 +33,18 @@ order: `Remove`, `Fix`, `Move`, `Rename`, `Refactor`, `Change`, `Add`,
   shrinking the state space first makes every subsequent feature cheaper and
   safer.
 
-## 2. Bug-fix representation gate and async bug-to-class fan-out
+## 2. Bug-fix shift-left gate and async bug-to-class fan-out
 
-Before writing code for any bug fix, answer two explicit questions:
+Before writing code for any bug fix, apply the unified five-rung shift-left
+ladder (`Types → Proofs → Lints → Tests → Prose`, see
+[`verification-and-testing.md`](./verification-and-testing.md) §1) and answer
+two explicit questions:
 
-1. **Representation question:** *What tighter type, closed set, typestate, or
-   formal invariant makes this bug unrepresentable (instead of layering a point
-   runtime guard onto a loose representation)?*
+1. **Shift-left question:** *Which leftmost practical rung makes this bug
+   unrepresentable (Types or Proofs) or prevents recurrence workspace-wide and
+   verifies behavior reliably (Lints for clean structural/API-misuse patterns,
+   Tests for semantic runtime behavior, and Prose only for residual judgment
+   that cannot yet be mechanized)?*
 2. **Twins question:** *What twin stores, readers, parsers, serializers, or
    callers share the same invariant and could harbor sibling instances of the
    same bug class?*
@@ -126,9 +131,9 @@ ratified preference, custom verifier check, and shrinking allowlist explicit
 - **Origin (`origin_task`)** — motivating task, incident, or commit.
 - **Distinction and expected outcome** — what defect or bad pattern it prevents
   or what property it preserves.
-- **Enforcement owner and status** — `prose/rubric`, `linter`, `ast-grep`,
-  `verifier`, `type`, or `test/proof`, explicitly tagged `active` or
-  `planned (<TASK-ID>)`.
+- **Enforcement owner and status** — aligned with the five-rung ladder
+  (`type`, `proof`, `linter`/`verifier`/`ast-grep`, `test`, or `prose/rubric`),
+  explicitly tagged `active` or `planned (<TASK-ID>)`.
 - **Revisit condition (`Revisit when:`)** — concrete evidence or changed
   condition that justifies revising or retiring the rule.
 
@@ -142,20 +147,30 @@ ratified preference, custom verifier check, and shrinking allowlist explicit
   it with provenance or a mechanical check before closing the task so fresh
   agents do not regress to the replaced pattern.
 
-## 5. Moving rules up the enforcement ladder (probe-first flag-and-fix ratchet)
+## 5. Moving rules leftward along the unified ladder (probe-first flag-and-fix ratchet)
 
-Whenever a preference or review correction recurs, move it out of prompt prose
-into the strongest practical mechanical layer that earns its cost:
+Both bug prevention and preference graduation follow the **same** unified
+five-rung shift-left ladder (`Types → Proofs → Lints → Tests → Prose`).
+Whenever a preference, bug class, or review correction recurs, move it leftward
+to the strongest practical rung that earns its cost:
 
-1. **Compiler / type / module visibility / formal proof** (strongest; zero
-   extra scanner maintenance).
-2. **Built-in linter** (such as strict Clippy / ESLint / compiler lints; prefer
-   auto-fix deterministically when semantics-preserving).
-3. **Lightweight structural verifier or AST rule** (such as a repo `xtask`
-   native AST check or `ast-grep` rule; prefer compiler visibility over custom
-   AST scanners whenever the language can enforce the boundary directly).
-4. **Tests, property tests, or DST oracles.**
-5. **Skill, rubric, or documented preference** (when real judgment remains).
+1. **Types** — compiler-enforced domain types, closed sets, module visibility,
+   and typestates (strongest; zero extra scanner maintenance).
+2. **Proofs** — local formal proofs discharging universal semantic invariants
+   over values, arithmetic, and state transitions.
+3. **Lints** — built-in compiler/ecosystem lints (preferring safe opt-in
+   auto-fix) and lightweight native AST verifiers for clean structural,
+   architectural, or API-misuse patterns (skipping Proofs when the rule is
+   structural rather than a value proof; never duplicating compiler visibility
+   with brittle AST heuristics).
+4. **Tests** — isolated unit tests, property tests, mutation checks, and DST
+   oracles verifying semantic runtime behavior and incubating new invariants to
+   graduate leftward.
+5. **Prose** — recorded preferences, skills, rubrics, and review checklists.
+   Prose is impossible to mechanize completely at the limit, yet keeping it on
+   the ladder makes the boundary explicit: it nudges humans and agents in the
+   right direction until a leftward rung can own the rule (at which point
+   graduate it out of residual prose).
 
 ### Probe-first flag-and-fix promotion pipeline
 

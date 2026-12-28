@@ -8,32 +8,44 @@ fully discharge the obligation. Scale these targets to criticality, maturity
 (`provisional` vs. `publishable`), and adopted repository tooling; treat Rust
 and tool examples as illustrations to translate into the target stack.
 
-## 1. The prevent-at-strongest-layer ladder
+## 1. The five-rung shift-left ladder (`Types → Proofs → Lints → Tests → Prose`)
 
-When designing a new feature, reviewing a PR, or fixing a bug, ask which
-strongest practical layer should kill the failure class:
+When designing a new feature, reviewing a PR, fixing a bug, or graduating a
+recurring preference, push guarantees as far left as practical along one
+unified five-rung ladder:
 
-1. **Construction and representation** — make invalid states unrepresentable
-   via closed enums, typestates, tightest integer / `NonZero*` types, and smart
-   constructors.
-2. **Local formal proofs** — prove universal invariants, pre/postconditions,
-   and cross-field laws directly beside the code (plus sparing external models
-   at subtle cross-cutting seams).
-3. **Isolated unit tests** — pin exact boundary transitions (`before`, `at`,
-   `after`), deterministic edge cases, and concrete regressions with zero
-   incidental coverage.
-4. **Property-based tests** — explore the full valid and invalid input domains
-   with independent, boundary-biased generators and round-trip laws.
-5. **Strict 4-axis execution coverage** — prove every region, function, line,
-   and branch is exercised by **deterministic** tests before judging mutation
-   sensitivity.
-6. **Mutation testing** — prove every retained suite kills all relevant
-   non-equivalent mutants (0 survivors).
-7. **Behavioral specs first (Gherkin in STE)** — bind observable boundary
-   contracts 100% to executable tests with zero implementation leakage.
-8. **Deterministic Simulation Testing (DST)** — explore composed multi-step
-   executions under seeded faults with independent oracles, then graduate
-   discovered invariants back up to layers 1 and 2.
+1. **Types (construction and representation)** — make invalid states
+   unrepresentable via closed enums, sealed visibility, typestates, tightest
+   integer / `NonZero*` types, and smart constructors.
+2. **Proofs (local formal verification)** — prove universal semantic
+   invariants, pre/postconditions, and cross-field laws directly beside the
+   code (plus sparing external models at subtle cross-cutting seams).
+3. **Lints (static structural checks)** — reject clean syntactic,
+   architectural, and API-misuse patterns across all current and future code
+   before tests run (built-in compiler/ecosystem lints, banned-API rules, and
+   lightweight native AST checks). Structural and API-misuse classes skip
+   Proofs and land directly on Types or Lints. Keep lints focused on crisp
+   structural patterns rather than fragile semantic AST re-implementations;
+   unlike Types and Proofs, a syntactic lint complements rather than replaces
+   runtime behavioral tests, and retires once promoted leftward to Types or
+   Proofs.
+4. **Tests (dynamic behavioral verification)** — verify remaining semantic
+   runtime behavior and act as the invariant incubator that graduates
+   discovered laws leftward: *isolated unit tests* pinning exact boundary
+   transitions (`before`, `at`, `after`) with zero incidental coverage;
+   *property-based tests* with independent boundary-biased generators and
+   round-trip laws; *strict 4-axis execution coverage* (regions, functions,
+   lines, branches) backed by **deterministic** tests before judging mutation
+   sensitivity; *mutation testing* (0 surviving mutants per retained suite);
+   *behavioral specs first* (Gherkin in STE bound 100% to executable tests with
+   zero implementation leakage); and *Deterministic Simulation Testing (DST)*
+   with independent oracles under seeded faults to discover invariants and
+   graduate them leftward into Types, Proofs, or Lints.
+5. **Prose (preferences, rubrics, skills, and review)** — record residual
+   engineering judgments that cannot yet be mechanized. Prose is impossible to
+   mechanize completely at the limit, yet still belongs on the ladder because
+   it deliberately nudges humans and agents in the right direction while
+   marking what has not yet graduated leftward.
 
 ## 2. Local formal proofs and constraint completeness
 

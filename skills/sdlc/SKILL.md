@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v5"
+  version: "2026-12-v6"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -181,37 +181,49 @@ catches failure classes the others miss:
 Treat disagreement between surfaces as high-value signal: stop and resolve
 which surface is wrong instead of silently bending one to match another.
 
-### 4. Verify along the prevent-at-strongest-layer ladder
+### 4. Verify along the five-rung shift-left ladder (`Types → Proofs → Lints → Tests → Prose`)
 
-Load [`references/verification-and-testing.md`](./references/verification-and-testing.md):
+Load [`references/verification-and-testing.md`](./references/verification-and-testing.md)
+and push every invariant, bug fix, and recurring rule as far left as practical
+along one unified five-rung ladder:
 
-1. Eliminate impossible states by **construction and types** first.
-2. Discharge universal invariants with **local proofs** where practical,
-   recording honest executable linkage tiers and explicit TCB manifests.
-3. Verify remaining obligations locally with **isolated unit tests** (pinning
-   before/at/after boundaries) and **property-based tests** (independent 80/20
-   biased/broad valid and invalid generators, plus round-trip laws).
-4. Enforce **strict 4-axis execution coverage** (regions, functions, lines,
-   branches) backed by **deterministic non-random tests** before judging
-   mutation results.
-5. Run **isolated coverage and mutation testing** (in Rust, via
-   `rust-test-isolator` / `rti --coverage --mutate`) targeting 100% 4-axis
-   coverage and 0 surviving mutants per suite independently (unit alone and
-   property alone), preferring standalone black-box external unit and property
-   suites and treating survivors as design, simplification, or assertion
-   signals.
-6. Use **Deterministic Simulation Testing (DST)** with independent non-circular
-   oracles and seeded faults to explore composed behavior and discover
-   invariants, then graduate durable invariants upward into types and proofs.
-7. Match gates to the exact lifecycle trigger: fast inner loop during edits
-   and intermediate `[WIP]`/`fixup!` rounds, fast diff-scoped isolated
-   per-public-function 4-axis coverage (100% per suite on its own — unit alone
-   and property alone) and 0-survivor mutation on `publishable` commits
-   (including sibling-sweep and cluster-escalation task closures) where
-   function-scoped tooling is adopted (keeping heavy workspace-wide mutation
-   and fuzzing opt-in or scheduled), full bounded `HEAD` gates plus
-   pre-finalization adversarial cross-model review (scaled by criticality)
-   before push/integration, and opt-in deep sweeps for drift audits.
+1. **Types:** Eliminate impossible states by construction (domain types, closed
+   enums, sealed visibility, typestates, and smart constructors).
+2. **Proofs:** Discharge universal semantic invariants over values, arithmetic,
+   and state transitions with **local proofs** where practical, recording
+   honest executable linkage tiers and explicit TCB manifests.
+3. **Lints:** Reject clean structural, architectural, and API-misuse patterns
+   workspace-wide before tests run (built-in compiler/ecosystem lints and
+   lightweight native AST verifiers). Structural and API-misuse classes skip
+   Proofs and land directly on Types or Lints; never substitute brittle AST
+   heuristics for semantic verification, and retire lints once promoted to
+   Types or Proofs.
+4. **Tests:** Verify remaining semantic runtime behavior locally with
+   **isolated unit tests** (pinning before/at/after boundaries) and
+   **property-based tests** (independent 80/20 biased/broad valid and invalid
+   generators, plus round-trip laws), enforce **strict 4-axis execution
+   coverage** (regions, functions, lines, branches) backed by **deterministic
+   non-random tests**, run **isolated coverage and mutation testing** (in Rust,
+   via `rust-test-isolator` / `rti --coverage --mutate`, targeting 100% 4-axis
+   coverage and 0 surviving mutants per suite independently over standalone
+   black-box unit and property suites), and use **Deterministic Simulation
+   Testing (DST)** with independent non-circular oracles and seeded faults to
+   discover invariants and graduate them leftward into Types, Proofs, or Lints.
+5. **Prose:** Record residual preferences, rubrics, skills, and review rules
+   that cannot yet be mechanized. Prose is impossible to mechanize completely
+   at the limit, but keeping it on the ladder makes the boundary honest: it
+   nudges humans and agents in the right direction while marking what has not
+   yet graduated leftward.
+
+Match gates to the exact lifecycle trigger: fast inner loop during edits and
+intermediate `[WIP]`/`fixup!` rounds, fast diff-scoped isolated
+per-public-function 4-axis coverage (100% per suite on its own — unit alone and
+property alone) and 0-survivor mutation on `publishable` commits (including
+sibling-sweep and cluster-escalation task closures) where function-scoped
+tooling is adopted (keeping heavy workspace-wide mutation and fuzzing opt-in or
+scheduled), full bounded `HEAD` gates plus pre-finalization adversarial
+cross-model review (scaled by criticality) before push/integration, and opt-in
+deep sweeps for drift audits.
 
 ### 5. Enforce bug-fix, history, and recursive-ratchet discipline
 
@@ -221,13 +233,15 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   feedback-loop tightening → representation and proof hardening → remaining
   bugs → refactoring → new features), breaking ties with `atomic-changes` verb
   order.
-- Gate every bug fix on two questions before editing: *What tighter type,
-  closed set, typestate, or invariant makes this bug unrepresentable?* and
-  *What twin stores, readers, or callers share the same invariant?* Fix
-  compiler-enforced callers and obvious same-module twins synchronously with
-  the instance fix, and immediately queue a decoupled async sibling-sweep task
-  for every confirmed production bug (with a fast `<5 min` structural disprove
-  exit) so foreground work never stalls.
+- Gate every bug fix on the unified five-rung shift-left ladder
+  (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
+  editing: *Which leftmost practical rung makes this bug unrepresentable
+  (Types or Proofs) or blocks it workspace-wide and reliably catches it (Lints,
+  Tests, or residual Prose)?* and *What twin stores, readers, or callers share
+  the same invariant?* Fix compiler-enforced callers and obvious same-module
+  twins synchronously with the instance fix, and immediately queue a decoupled
+  async sibling-sweep task for every confirmed production bug (with a fast
+  `<5 min` structural disprove exit) so foreground work never stalls.
 - Before building permanent native AST checkers, run a quick disposable
   structural probe (such as `ast-grep`) backtested at `<fix-commit>~1` to
   confirm real siblings exist. Run durable rules check-only (blocking) in
