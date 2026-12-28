@@ -342,15 +342,44 @@ modality).
      and glossary clarity) for READMEs and PR descriptions. Always preserve
      safety qualifiers, negations, and modal precision (`must`, `must not`,
      `may`).
-  5. **Clean-room specification rebuild drill (periodic audit):** For modules
-     covered by standalone external black-box tests (which pin the public
-     signatures alongside docs and specs), export a history-free snapshot
-     (`git archive`), delete `src/`, and rebuild from specs and external
-     black-box tests alone (**Phase A**), then compile downstream consumers
-     against the rebuilt module (**Phase B**). File every missing contract
-     detail or implicit coupling back into living specs or the task tracker
-     rather than preserving a narrative drill log in prose docs.
-- **PR review signal:** New public behavior with no behavioral spec; Gherkin
+  5. **Reverse spec-completeness audit (code → specs):** Forward `@TAG`
+     parity only proves every written scenario has a test; it does not catch
+     new behavior or bug fixes that sharpen observable rules silently in code
+     and tests alone. On every non-refactor behavior change or bug fix,
+     explicitly ask: *"If `src/` and its tests were deleted and reconstructed
+     strictly from living behavioral specs, the glossary, and architecture
+     docs, would this new or sharpened observable boundary distinction
+     (rejection condition, precedence, ordering, state transition, or failure
+     mode) be lost?"* If yes, capture the observable boundary rule in
+     `.feature` / glossary in the same commit (keeping rule 2's boundary
+     granularity — private helpers and fine-grained internal invariants stay
+     in docstrings, proofs, and unit/property tests). If the change is purely
+     internal or already specified, note why in the PR description or review
+     summary.
+  6. **Clean-room specification rebuild drill (rolling periodic audit):**
+     Schedule periodic drills as high-churn mid- and outer-tier crates
+     stabilize (for example after external black-box test migration or a
+     Sans-I/O architecture pass). Export a history-free snapshot
+     (`git archive`), delete `src/`, and rebuild strictly from living
+     behavioral specs, glossary, architecture docs, and external black-box
+     tests (**Phase A**), then compile downstream consumers against the
+     rebuilt module (**Phase B**). File every missing contract detail or
+     implicit coupling back into living specs, black-box tests, or the task
+     tracker rather than preserving a narrative drill log in prose docs.
+- **Concrete example:**
+  - *Good:* A bug fix establishes that malformed YAML errors take precedence
+    over YAML-comment preservation rejections across all input roles; the
+    author adds the regression test and updates the `.feature` boundary
+    scenario in lockstep so clean-room reconstruction preserves that
+    precedence.
+  - *Bad:* A bug fix changes observable error precedence or edge rejection
+    rules and adds only a Rust test while leaving the `.feature` file silent,
+    so a clean-room rebuild from specs picks the opposite precedence.
+- **When it is overkill:** Purely internal refactors with zero observable
+  boundary change, private helper details that belong in code comments or
+  internal proofs rather than `.feature` steps, and `provisional` spikes.
+- **PR review signal:** New public behavior or a bug fix sharpening an
+  observable boundary rule with no reverse spec-completeness check; Gherkin
   leaking Rust/TypeScript symbol names or test-double names; `@TAG` referenced
   only in a bare comment rather than an executable test.
 

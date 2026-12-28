@@ -379,8 +379,14 @@ maintenance cost:
   checkout), revision-pinned to `<base>..<head>`, using an external reviewer
   from a **different model family** than the PR author and applying the active
   rubric pack (`code-review`, `git-review`, `atomic-changes`, `daas`, `sdlc`,
-  and the repository's living specs, glossary, and preferences). Scale
-  reviewer effort and convergence depth by criticality:
+  and the repository's living specs, glossary, and preferences). On every
+  non-refactor behavior change or bug fix, reviewers explicitly run the
+  **reverse spec-completeness / reconstructability check**
+  ([`verification-and-testing.md`](verification-and-testing.md) §6): verify
+  that any new or sharpened observable boundary distinction is captured in
+  living behavioral specs and glossary rather than trapped only in `src/` or
+  implementation tests. Scale reviewer effort and convergence depth by
+  criticality:
   - **Everyday substantive `publishable` PRs (standard tier):** Run an
     everyday-tier **external cross-model reviewer** alongside a fresh
     everyday-tier **internal reviewer** in parallel before finalizing. Fix

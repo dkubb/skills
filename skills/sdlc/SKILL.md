@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v7"
+  version: "2026-12-v8"
 triggers:
   - "sdlc"
   - "dan's sdlc"
