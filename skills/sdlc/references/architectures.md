@@ -294,3 +294,106 @@ Choose the narrowest proper parsing mechanism for the grammar being parsed:
   hand-rolled string scanning loops in tooling where a real parser or simple
   anchored regex would be clearer and safer; unanchored or unbounded regexes
   in validators.
+
+## 11. Polling-first external signal plugins and three-tier service tooling
+
+When an orchestration system builds software **and** learns from it in
+production — reacting to CI status, VCS/forge lifecycle events (PR opened,
+synchronized, reviewed, merged, base moved), and runtime telemetry or
+observability signals (Datadog, New Relic, GCP Cloud Logging, AWS CloudWatch
+Logs, error trackers, latency/SLO alerts) — decouple workflow logic from every
+specific vendor across six strict seams:
+
+1. **Vendor-neutral canonical signal contract (pure domain):** Define closed,
+   provider-agnostic signal families — such as CI events (check/suite lifecycle
+   and closed status), forge events (PR, review, comment, and branch-ref
+   lifecycle), and telemetry signals (error spikes, latency/perf regressions,
+   structured log anomalies, SLO alerts) — inside an explicitly versioned,
+   provenance-stamped envelope (`format_version`, `source`, `delivery_id`,
+   `canonical_key`, `observed_at`, `raw_payload_digest`, and optional
+   `artifact_digest`). Keep raw GitHub, Buildkite, Datadog, New Relic, GCP, or
+   AWS DTOs strictly inside outer Anti-Corruption Layer (ACL) adapters.
+2. **Hybrid plugin attachment:** Expose an in-process port trait for
+   first-party adapters alongside a versioned out-of-process NDJSON plugin wire
+   protocol so custom internal CI runners, telemetry sources, or third-party
+   services attach without recompiling the orchestrator.
+3. **Polling-first consistency; push/webhooks strictly as a latency
+   accelerator:** Build durable cursor-based polling with idempotent delivery
+   deduplication first as the **authoritative consistency foundation**. Layer
+   optional webhooks or push streams on top **solely to reduce latency** —
+   enforcing fail-closed cryptographic signature verification and bounded
+   payload sizes at ingress, normalizing through the exact same ACL, and
+   reconciling via `canonical_key` rather than relying on webhook-only delivery
+   UUIDs. Direct push notifications must **never** advance the durable poll
+   cursor past unseen intermediate events. If push notifications drop packets,
+   disconnect across sleep/restarts, or stop working completely, the system
+   must still converge identically through polling; when a cursor expires past
+   the provider's retention window or auth/rate limits fail unrecoverably, run
+   a deterministic snapshot resync or fail closed (`InDoubt`) rather than
+   silently skipping missed signals.
+4. **Top-level signal triggers:** Match canonical `(signal_kind, filter)` rules
+   to spawn workflows keyed idempotently by `(trigger_id, entity, revision)`
+   (for example, launching an adversarial cross-model review when a PR opens,
+   or a triage workflow when a production latency alert fires). Ignore
+   out-of-order late signals for already-superseded revisions, and make
+   stale-revision cancellation an explicit per-trigger policy (cancel
+   in-flight code reviews on force-push; keep merge/close or post-deploy
+   measurement hooks running).
+5. **Mid-workflow native wait steps:** Model waiting for external CI, forge, or
+   post-deploy telemetry inside a running workflow as a native suspendable wait
+   step (consuming zero LLM inference tokens while suspended), pinned to the
+   target entity/revision, resuming with a closed outcome set covering domain
+   outcomes plus `TimedOut` and `AdapterError` alongside bounded diagnostic
+   context.
+6. **Three-tier service-tooling gradient (closed-loop learning ratchet):**
+   Equip workflow agents interacting with live services along three graduated
+   tiers — always preferring lower-numbered tiers (`Tier 3 → Tier 2 → Tier 1`)
+   and graduating repeated investigations toward deterministic tools through
+   the same anti-self-grading verification gate used for code: **Tier 1
+   (standardized deterministic service tools)** — provider-agnostic,
+   read-only-by-default ACL tools fetching normalized data (CI logs, PR diffs,
+   structured logs, metrics, traces, deploy markers) with bounded payloads and
+   isolated credentials (any write action requires a dedicated, explicitly
+   authorized Tier-1 command); **Tier 2 (system-learned workflow tools)** —
+   deterministic zero-LLM-token queries, probes, and workflow blocks the system
+   discovers and authors around this repository's recurring workflows and
+   failure modes, promoted only after historical backtesting and external
+   verification, versioned, and retired when superseded; **Tier 3 (guarded
+   read-only ad-hoc service API access)** — bounded, strictly read-only,
+   credential-scoped ad-hoc query access to underlying service APIs so agents
+   can investigate unfamiliar production bugs, measure before/after performance
+   improvements, and graduate repeated ad-hoc queries into Tier 2 learned tools
+   (and Tier 1 reusable schemas when portable across services).
+
+- **Why it is good:** Workflows stay portable across GitHub Actions, Buildkite,
+  Datadog, New Relic, GCP/AWS Logs, and custom services; deterministic
+  simulation can fuzz duplicate deliveries, out-of-order signals, expired
+  cursors, force-pushes, and 100% dropped webhooks in memory; local-first
+  workstations work reliably behind NAT without depending on webhooks for
+  correctness; and real production feedback closes the loop from incident or
+  regression detection through verified fix to post-deploy measurement.
+- **Concrete example:**
+  - *Good:* A GitHub polling adapter and a Datadog polling adapter map raw
+    provider payloads through ACLs into canonical envelopes with durable
+    cursors. A PR workflow waits on normalized CI status without knowing
+    whether GitHub Actions or Buildkite emitted it; a latency alert triggers a
+    Petri-net triage workflow that runs Tier-1 standardized trace fetchers,
+    Tier-2 learned hotspot probes, and Tier-3 read-only ad-hoc log queries,
+    ships a verified optimization, measures post-deploy p95 improvement, and
+    promotes the winning query into a Tier-2 tool. Dropping 100% of webhooks
+    still converges identically via polling.
+  - *Bad:* Workflow transitions parse raw GitHub Actions `workflow_run` or
+    Datadog JSON directly, rely on webhooks with no polling reconciliation
+    path, give agents unscoped write-capable production API keys for ad-hoc
+    calls, or let agents self-promote unverified scripts without backtesting.
+- **When it is overkill:** Single-shot CLI tools or manual scripts that never
+  react asynchronously to external signals. Likewise, an async orchestrator
+  with a closed first-party adapter set and no third-party or custom-runner
+  plugin requirement may use the in-process port trait alone and defer the
+  out-of-process NDJSON wire protocol until external plugins are needed.
+- **PR review signal:** Core workflow logic importing GitHub Actions,
+  Buildkite, Datadog, or cloud-provider DTOs directly; webhook-only ingestion
+  with no polling reconciliation or allowing webhooks to advance the poll
+  cursor blindly; unverified webhook ingress; PR/signal triggers missing
+  `(trigger_id, entity, revision)` idempotency; or unscoped/mutating ad-hoc
+  service API access with no read-only boundary or graduation path.

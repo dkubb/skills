@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v8"
+  version: "2026-12-v9"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -105,8 +105,9 @@ Load only the local references needed for the task:
 
 - [`references/architectures.md`](./references/architectures.md) — preferred
   architectures, boundary isolation, zero primitive obsession, explicit
-  versioning, state transitions, error handling, and parsing hierarchy with
-  concrete examples and why they work.
+  versioning, state transitions, error handling, parsing hierarchy, and
+  polling-first external signal plugins (CI, forge, telemetry) with the
+  three-tier service-tooling gradient, concrete examples, and why they work.
 - [`references/verification-and-testing.md`](./references/verification-and-testing.md)
   — prevent-at-strongest-layer ladder, local proofs, isolated black-box unit
   and property tests, deterministic 4-axis coverage, 0-survivor mutation
@@ -167,6 +168,13 @@ designing or reviewing boundaries, types, or responsibilities:
 - Make lifecycle phases explicit (closed enums, typestates, or state machines),
   keep derived state visibly derived from authoritative events, and name
   concepts from one layer-scoped canonical glossary.
+- Decouple external CI, forge, and runtime telemetry listeners from specific
+  vendors behind canonical ACL signal plugins (in-process ports, plus
+  out-of-process NDJSON plugins when external sources are needed), relying on
+  durable cursor-based polling for consistency and treating optional webhooks
+  strictly as a latency accelerator; equip workflow agents along a three-tier
+  tooling gradient (standardized deterministic service tools → verified
+  system-learned workflow tools → guarded read-only ad-hoc API access).
 
 ### 3. Develop in lockstep across three surfaces
 

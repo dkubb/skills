@@ -365,6 +365,13 @@ deterministically?"*
 Treat the SDLC itself as an engineered system that must earn its context and
 maintenance cost:
 
+- **Operationalized SDLC as a recursive flywheel:** When a harness externalizes
+  and runs its own SDLC, every workflow step, verifier, or learned service tool
+  graduated from prose into deterministic machinery improves the quality,
+  speed, and scope of the system that builds and measures the next iteration.
+  Keep this flywheel strictly bounded by external witnesses, historical
+  backtesting, and owner ratification of policy or goal changes so increased
+  autonomy compounds real engineering quality rather than drift.
 - **Product vs. policy separation:** Keep product commits strictly separate
   from SDLC, SOP, skill, or gate commits. A worker executing a product task
   never self-approves a policy change, lint relaxation, or narrowed acceptance
