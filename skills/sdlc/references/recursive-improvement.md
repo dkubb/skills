@@ -417,25 +417,40 @@ maintenance cost:
        spec, checks state-space invariants and termination monotonicity,
        sweeps sibling files, and verifies `code-review`, `git-review`,
        `atomic-changes`, `daas`, and repository preference hygiene.
-    3. **Identical-tree `CLEAN` stopping rule:** Fix every agreed finding on
-       the unshared branch (accumulating `fixup!` commits cleanly while
-       intermediate rounds stay on fast gates + deterministic coverage). Exit
-       **only** when both Adversary A and Adversary B (run consecutively or in
-       parallel on the **exact same unchanged tree**) return `VERDICT: CLEAN`.
-       Any code edit resets both verdicts.
-    4. **Dual circuit breaker:** (a) If the same bug class or helper recurs
-       across `>= 2` rounds, trip Section 6 immediately (stop patching and
+    3. **Identical-tree `CLEAN` stopping rule and strict phase separation:**
+       Fix every agreed finding on the unshared branch by accumulating `fixup!`
+       commits while intermediate rounds stay on fast gates + deterministic
+       coverage. **Do not mix commit-stack splitting, reordering, or history
+       rewriting into intermediate review rounds** — during intermediate
+       `fixup!` rounds, reviewers evaluate tree correctness and rubric hygiene
+       on the combined diff (deferring `fixup!` squash and commit-granularity
+       audits until step 5). Exit **only** when both Adversary A and Adversary
+       B (run consecutively or in parallel on the **exact same unchanged
+       tree**) return `VERDICT: CLEAN`. Any code edit resets both verdicts.
+    4. **Dual circuit breaker and upfront convergence hygiene:** Target
+       `<= 1,000` LOC of production changes per PR as a soft vertical-slice
+       budget so reviews converge in 1–2 rounds instead of compounding across
+       multi-feature diffs; never duplicate an existing domain or graph oracle
+       (extend the authoritative engine directly); and run an upfront domain
+       edge-case pre-flight checklist before coding on OS, filesystem, Git, or
+       trust-boundary surfaces (case-folding, symlinks/hard-links, non-UTF-8
+       paths, cross-platform locking/fsync, ignored/untracked guards, and
+       explicit bare-repo config). During review, (a) if the same bug class or
+       helper recurs across `>= 2` rounds, trip Section 6 (*Cluster-triggered
+       architecture and proof escalation*) immediately (stop patching and
        redesign); (b) enforce a **hard operator escalation pause at 6 total
-       rounds** without convergence so the owner decides whether to redesign
-       or authorize additional rounds rather than grinding indefinitely.
-    5. **Tree-preserving unshared history normalization:** After convergence
-       (and strictly on unshared branches — never rewriting already-published
-       shared history), autosquash/normalize loop `fixup!` commits into their
-       owning atomic commits, assert byte-identical tree hash between the
-       converged pre-rewrite `HEAD` (`PRE_TREE`) and post-rewrite `HEAD`
-       (`POST_TREE`, `PRE_TREE == POST_TREE`), and pass per-commit diff-scoped
-       gates (including isolated per-public-function 4-axis coverage and
-       0-survivor mutation testing).
+       rounds** without convergence so the owner decides whether to redesign or
+       authorize additional rounds rather than grinding indefinitely.
+    5. **Single tree-preserving unshared history normalization:** Once — and
+       only once — after dual-`CLEAN` code convergence (strictly on unshared
+       branches, never rewriting already-published shared history), autosquash
+       accumulated `fixup!` commits into their owning atomic commits, assert
+       byte-identical tree hash between the converged pre-rewrite `HEAD`
+       (`PRE_TREE`) and post-rewrite `HEAD` (`POST_TREE`,
+       `PRE_TREE == POST_TREE`), and pass per-commit diff-scoped gates
+       (including isolated per-public-function 4-axis coverage and 0-survivor
+       mutation testing). Pure tree-preserving commit-boundary adjustments
+       (`PRE_TREE == POST_TREE`) do not reset code-correctness `VERDICT: CLEAN`.
   - *Explicit trivial exemptions (when adversarial review is overkill):*
     Tracker-only task-registration PRs, cut-and-dry bug-hunter reproducer +
     task PRs (where a deterministic failing reproducer already proves the

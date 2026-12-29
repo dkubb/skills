@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v9"
+  version: "2026-12-v10"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -105,9 +105,10 @@ Load only the local references needed for the task:
 
 - [`references/architectures.md`](./references/architectures.md) — preferred
   architectures, boundary isolation, zero primitive obsession, explicit
-  versioning, state transitions, error handling, parsing hierarchy, and
-  polling-first external signal plugins (CI, forge, telemetry) with the
-  three-tier service-tooling gradient, concrete examples, and why they work.
+  versioning, state transitions, error handling, parsing hierarchy, polling-first
+  external signal plugins (CI, forge, telemetry) with the three-tier
+  service-tooling gradient, and CI staging-artifact telemetry archiving
+  (`commit_sha` + `tree_hash`), concrete examples, and why they work.
 - [`references/verification-and-testing.md`](./references/verification-and-testing.md)
   — prevent-at-strongest-layer ladder, local proofs, isolated black-box unit
   and property tests, deterministic 4-axis coverage, 0-survivor mutation
