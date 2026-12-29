@@ -302,7 +302,7 @@ production — reacting to CI status, VCS/forge lifecycle events (PR opened,
 synchronized, reviewed, merged, base moved), and runtime telemetry or
 observability signals (Datadog, New Relic, GCP Cloud Logging, AWS CloudWatch
 Logs, error trackers, latency/SLO alerts) — decouple workflow logic from every
-specific vendor across six strict seams:
+specific vendor across seven strict seams:
 
 1. **Vendor-neutral canonical signal contract (pure domain):** Define closed,
    provider-agnostic signal families — such as CI events (check/suite lifecycle
@@ -364,6 +364,26 @@ specific vendor across six strict seams:
    can investigate unfamiliar production bugs, measure before/after performance
    improvements, and graduate repeated ad-hoc queries into Tier 2 learned tools
    (and Tier 1 reusable schemas when portable across services).
+7. **CI staging artifacts, content-addressed telemetry archive, and fail-closed
+   pruning:** Keep CI workflows strictly read-only toward long-term storage
+   (never hand untrusted PR runs write credentials for telemetry buckets).
+   Instead, emit structured per-test timings (such as nextest JUnit XML) and
+   versioned per-step timings (`format_version`, `commit_sha`, `tree_hash`,
+   runner metadata, durations, and exit status) into a pre-compressed Zstd
+   bundle (`.tar.zst`), uploaded as a short-lived CI staging artifact with
+   always-run semantics (such as `if: always()`) and zero double-compression
+   (for example `compression-level: 0` in GitHub Actions). On normalized
+   `CiEvent::SuiteCompleted`, a trusted external-signal consumer downloads and
+   verifies the bundle's SHA-256 content digest, persists it to long-term
+   object storage (for example S3 behind an injectable archive port) keyed by
+   `by-commit/<commit_sha>/<run_id>/<job>.tar.zst` with a
+   `by-tree/<tree_hash>/` alias/index, and **fail-closed prunes** the staging
+   artifact via API only after confirmed archive persistence and SHA-256
+   content-digest verification against the stored object. Aliasing by
+   `tree_hash` deduplicates rebases and speculative merge-queue shifts while
+   establishing same-tree runner-variance bands so deterministic analyzers
+   separate noisy-neighbor CI jitter from genuine slow-test or step-time
+   regressions before queuing bounded fix tasks.
 
 - **Why it is good:** Workflows stay portable across GitHub Actions, Buildkite,
   Datadog, New Relic, GCP/AWS Logs, and custom services; deterministic
