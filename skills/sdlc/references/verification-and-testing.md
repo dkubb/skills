@@ -510,6 +510,11 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      branch is explicitly permitted to fold a CI fix into the owning commit
      (never piling fix-up commits on top of a failing commit), reduce diff
      size, or normalize `[WIP]`/`fixup!` checkpoints into atomic commits.
+     Prevent unnormalized `[WIP]`, `fixup!`, `squash!`, or `amend!` commits
+     from wasting CI builds with layered fast guards: a millisecond local
+     `pre-push` hook and push-tool check before anything leaves the machine,
+     backed by a fast zero-build CI `preflight` job (`needs: preflight`) that
+     fails in seconds before spinning up heavy test or coverage runners.
   5. **Ancestor-gated pipelined CI:** Forbid pushing new commits while a
      parent commit's build (an earlier commit on the branch or an unmerged
      upstream base) is failing; permit pushing while a parent build is still
