@@ -437,17 +437,24 @@ maintenance cost:
      `rti --fast` (so intermediate states do not break unit or property tests,
      without burning full coverage/mutation cycles or carving atomic commits
      prematurely).
-  2. **Focused code/spec/scope review + parallel coverage ("other two" model
-     families):** Run focused single-skill read-only lenses on the pinned
-     converged commit **in parallel with diff-scoped coverage-only measurement**
-     (`rti --coverage` without `--mutate`, or separate per-suite unit and
-     property coverage when the isolated runner skips a package or reports
-     incomplete/exit `2` — never treating incomplete as pass) on the exact same
-     revision. Running coverage alongside LLM review hides local measurement
-     cost inside review wait time, maximizes actionable signal per unit of time,
-     and surfaces unreachable branches in the same Stage 2 `fixup!` round
-     instead of forcing a Stage 4 loop-back (fixing findings in `fixup!`
-     commits and re-running affected lenses + coverage until code converges).
+  2. **Focused code/spec/scope review + parallel independent checks ("other two"
+     model families):** Start every independent check (`rti --coverage` without
+     `--mutate`, end-to-end probes, DST seed windows) as soon as its input
+     commit exists, **in parallel** with the focused single-skill read-only LLM
+     review lenses on the exact same pinned revision — local machine load is no
+     reason to hold independent signal back. Run `rti --coverage` in its own
+     separate pinned checkout at the reviewed commit so edits never trigger a
+     `superseded` exit `2` and fixing can start immediately when review
+     findings arrive. Fold both results into the same `fixup!` round in strict
+     order — **fix review findings first, then close only the coverage gaps
+     that still exist afterward** (a review finding often deletes or rewrites
+     the uncovered code). Treat exit `1` as real coverage gaps and exit `2`
+     (`incomplete` or `superseded`) as non-pass: retry it, or measure unit and
+     property suites separately with the language coverage tool (such as
+     `cargo llvm-cov`) and record the substitute explicitly in evidence
+     (measuring skipped standalone packages the same way). Re-run affected
+     lenses and coverage on the new commit after any fix — an old result never
+     counts for changed code.
   3. **History shaping (`atomic-changes` + `git-review`):** Immediately before
      publishing, carve the converged tree into canonical atomic commits,
      assert `PRE_TREE == POST_TREE`, and run the focused `git-review` +
