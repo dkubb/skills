@@ -446,10 +446,11 @@ maintenance cost:
      one range pass across all unverified commits under review
      (`<last-verified>..<reviewed-head>`, rather than re-checking intermediate
      `[WIP]`/`fixup!` commits one by one or re-running commits whose exact SHA
-     already passed). Run `rti --coverage` in its own
-     separate pinned checkout at the reviewed commit so edits never trigger a
-     `superseded` exit `2` and fixing can start immediately when review
-     findings arrive. Fold both results into the same `fixup!` round in strict
+     already passed). Run `rti --coverage` in the active worktree while waiting
+     for reviewers so it reuses the warm build cache, and avoid editing files
+     until it finishes (editing mid-run triggers a `superseded` exit `2`; only
+     use a separate pinned checkout when you specifically want to edit
+     concurrently and accept the extra cold-build cost). Fold both results into the same `fixup!` round in strict
      order — **fix review findings first, then close only the coverage gaps
      that still exist afterward** (a review finding often deletes or rewrites
      the uncovered code). Treat exit `1` as real coverage gaps and exit `2`
