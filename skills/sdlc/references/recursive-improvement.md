@@ -442,7 +442,11 @@ maintenance cost:
      `--mutate`, end-to-end probes, DST seed windows) as soon as its input
      commit exists, **in parallel** with the focused single-skill read-only LLM
      review lenses on the exact same pinned revision — local machine load is no
-     reason to hold independent signal back. Run `rti --coverage` in its own
+     reason to hold independent signal back. Scope Stage 2 `rti --coverage` as
+     one range pass across all unverified commits under review
+     (`<last-verified>..<reviewed-head>`, rather than re-checking intermediate
+     `[WIP]`/`fixup!` commits one by one or re-running commits whose exact SHA
+     already passed). Run `rti --coverage` in its own
      separate pinned checkout at the reviewed commit so edits never trigger a
      `superseded` exit `2` and fixing can start immediately when review
      findings arrive. Fold both results into the same `fixup!` round in strict
@@ -461,8 +465,10 @@ maintenance cost:
      `atomic-changes` pass.
   4. **Full per-commit RTI (`--coverage --mutate`) + `HEAD` gates:** Only
      *after* `atomic-changes` and `git-review` pass, run intensive per-commit
-     coverage and 0-survivor mutation checking followed by full bounded `HEAD`
-     gates before pushing and merging.
+     coverage and 0-survivor mutation checking on every commit in the PR range
+     whose exact SHA has not already been verified to pass (skipping already-
+     verified untouched commits), followed by full bounded `HEAD` gates before
+     pushing and merging.
 
   Scale reviewer effort and convergence depth by criticality:
   - **Everyday substantive `publishable` PRs (standard tier):** Run
