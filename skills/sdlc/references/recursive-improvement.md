@@ -49,9 +49,11 @@ Bug hunting, reviews, and dogfooding must never silently expand product scope:
    **current featureset** (composition, configuration, existing flags, or
    fixing a real defect in an existing feature) before proposing any new
    feature.
-4. **Explicit user-intent gate for new features:** If a genuinely new feature
-   is still required to complete an end-to-end process, classify it honestly as
-   a **Tier 6 feature proposal** (`Add`, never disguised as a bug) and require
+4. **Concrete-use-case and explicit user-intent gate (no speculative
+   features):** Never add a feature speculatively. Wait to add a new feature
+   until a concrete use case genuinely blocks something the user intends to do
+   and cannot be satisfied by the current featureset. Classify it honestly as a
+   **Tier 6 feature proposal** (`Add`, never disguised as a bug) and require
    explicit alignment with user intent before adding it to the tracker or
    implementing it.
 

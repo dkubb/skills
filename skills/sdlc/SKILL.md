@@ -252,9 +252,10 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   capabilities — or differences from an agent's stereotype of how another
   system works — are **never** bugs and must not enter Tier 1/4 bug queues or
   silently inflate scope. Work hard to make end-to-end workflows succeed with
-  the **current featureset** first; when a genuinely new feature is still
-  required, classify it honestly as a Tier 6 `Add` proposal and align it with
-  explicit user intent before adding or implementing it.
+  the **current featureset** first; never add features speculatively — wait
+  until a concrete use case blocks intended work, then classify it honestly as
+  a Tier 6 `Add` proposal aligned with explicit user intent before adding or
+  implementing it.
 - Gate every bug fix on the unified five-rung shift-left ladder
   (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
   editing: *Which leftmost practical rung makes this bug unrepresentable
