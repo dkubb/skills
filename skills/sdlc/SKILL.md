@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v11"
+  version: "2026-12-v12"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -229,15 +229,17 @@ along one unified five-rung ladder:
    nudges humans and agents in the right direction while marking what has not
    yet graduated leftward.
 
-Match gates to the exact lifecycle trigger: fast inner loop during edits and
-intermediate `[WIP]`/`fixup!` rounds, fast diff-scoped isolated
-per-public-function 4-axis coverage (100% per suite on its own — unit alone and
-property alone) and 0-survivor mutation on `publishable` commits (including
-sibling-sweep and cluster-escalation task closures) where function-scoped
-tooling is adopted (keeping heavy workspace-wide mutation and fuzzing opt-in or
-scheduled), full bounded `HEAD` gates plus pre-finalization adversarial
-cross-model review (scaled by criticality) before push/integration, and opt-in
-deep sweeps for drift audits.
+Match gates to the exact lifecycle trigger across four clean stages:
+(1) fast inner loop + test-only `rti --fast` on unshared `[WIP]`/`fixup!`
+checkpoints so unit/property tests stay green while code evolves without
+premature atomic-commit carving or mutation sweeps; (2) focused single-skill
+pre-finalization adversarial cross-model review using the **other two model
+families** (scaled by criticality) until the code tree converges; (3) history
+shaping (`atomic-changes` + `git-review`, asserting `PRE_TREE == POST_TREE`)
+immediately before publishing; and (4) full per-commit diff-scoped isolated
+4-axis coverage (100% per suite alone) and 0-survivor mutation
+(`rti --coverage --mutate`) **after** `atomic-changes` and `git-review` pass,
+followed by full bounded `HEAD` gates and opt-in deep sweeps for drift audits.
 
 ### 5. Enforce bug-fix, history, and recursive-ratchet discipline
 
@@ -276,7 +278,12 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   ad-hoc lint exclusions: stop point-patching and spawn an Architecture / Proof
   Escalation task.
 - Require **pre-finalization adversarial cross-model review** on all but the
-  most trivial changes before finalizing or merging a `publishable` PR:
+  most trivial changes before finalizing or merging a `publishable` PR, always
+  pairing the **other two model families** relative to the PR author and
+  running **focused single-skill passes** (parallel fork for independent code,
+  spec/proof, and scope lenses; sequential `git-review` + `atomic-changes`
+  history pass only once code converges, immediately before full per-commit
+  `rti --coverage --mutate`):
   - *Everyday substantive `publishable` PRs:* Pair an everyday-tier external
     cross-model reviewer alongside a fresh everyday-tier internal reviewer on
     the revision-pinned diff (`<base>..<head>`), applying the active review

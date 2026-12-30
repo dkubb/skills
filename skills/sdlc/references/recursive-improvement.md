@@ -417,50 +417,76 @@ maintenance cost:
   optional trailing background review after moving on. Keep every reviewer
   strictly read-only on the target checkout and branch (any scratch reproducer
   runs in an isolated temporary directory, never modifying the reviewed
-  checkout), revision-pinned to `<base>..<head>`, using an external reviewer
-  from a **different model family** than the PR author and applying the active
-  rubric pack (`code-review`, `git-review`, `atomic-changes`, `daas`, `sdlc`,
-  and the repository's living specs, glossary, and preferences). On every
-  non-refactor behavior change or bug fix, reviewers explicitly run the
+  checkout), revision-pinned to `<base>..<head>`, always pairing the **other
+  two model families** relative to the PR author (for example, when Model
+  Family A writes the change, Families B and C review it). Prefer **focused
+  single-skill review passes** (parallel fork for independent lenses such as
+  code/design `code-review` + `daas`, behavioral/formal specs `.feature`
+  reverse spec-completeness + proofs, and scope/preferences compliance,
+  followed sequentially by `git-review` + `atomic-changes` only once code
+  converges) rather than loading every rubric into one diluted prompt. On every
+  non-refactor behavior change or bug fix, the spec lens explicitly runs the
   **reverse spec-completeness / reconstructability check**
   ([`verification-and-testing.md`](verification-and-testing.md) §6): verify
   that any new or sharpened observable boundary distinction is captured in
   living behavioral specs and glossary rather than trapped only in `src/` or
-  implementation tests. Scale reviewer effort and convergence depth by
-  criticality:
-  - **Everyday substantive `publishable` PRs (standard tier):** Run an
-    everyday-tier **external cross-model reviewer** alongside a fresh
-    everyday-tier **internal reviewer** in parallel before finalizing. Fix
-    confirmed findings prior to merge (recording explicit rationale for any
-    rejected finding and re-verifying the fix with the reporting reviewer,
-    plus capturing out-of-scope discoveries in the durable task tracker).
+  implementation tests. Follow a clean **four-stage convergence sequence** on
+  unshared branches:
+  1. **Iterate to final code state (`rti --fast`):** Keep the unshared branch
+     in `[WIP]`/`fixup!` checkpoints checked with fast dev gates and test-only
+     `rti --fast` (so intermediate states do not break unit or property tests,
+     without burning full coverage/mutation cycles or carving atomic commits
+     prematurely).
+  2. **Focused code/spec/scope review ("other two" model families):** Run
+     focused single-skill lenses on the converged tree (fixing findings in
+     `fixup!` commits and re-running only the failing lens + `rti --fast` until
+     code converges).
+  3. **History shaping (`atomic-changes` + `git-review`):** Immediately before
+     publishing, carve the converged tree into canonical atomic commits,
+     assert `PRE_TREE == POST_TREE`, and run the focused `git-review` +
+     `atomic-changes` pass.
+  4. **Full per-commit RTI (`--coverage --mutate`) + `HEAD` gates:** Only
+     *after* `atomic-changes` and `git-review` pass, run intensive per-commit
+     coverage and 0-survivor mutation checking followed by full bounded `HEAD`
+     gates before pushing and merging.
+
+  Scale reviewer effort and convergence depth by criticality:
+  - **Everyday substantive `publishable` PRs (standard tier):** Run
+    everyday-tier reviewers from the **other two model families** in parallel
+    across focused single-skill lenses before finalizing. Fix confirmed
+    findings prior to merge (recording explicit rationale for any rejected
+    finding and re-verifying the fix with the reporting reviewer, plus
+    capturing out-of-scope confirmed bugs in the durable task tracker).
     Trailing background reviews can still run during fast foreground
     `trailblazer` iteration, but do not replace the pre-finalization pass.
   - **High-criticality `publishable` surfaces (high-risk / frontier tier —
     dual-adversarial convergence):** For **parsers, proc-macros, TCB/kernel
     seams, concurrency and state machines, persistence/wire formats, and
-    security/trust boundaries**, escalate both reviewers to high-effort /
-    frontier-tier models and run an asymmetric two-method convergence loop:
+    security/trust boundaries**, escalate reviewers from the **other two model
+    families** to high-effort / frontier-tier models and run an asymmetric
+    two-method convergence loop:
     1. **Adversary A (Generative / Empirical Oracle — fresh frontier external
        model):** Builds scratch differential fuzzers, AST/model-erasing
        oracles, cross-product probes, and asymptotic scaling benchmarks in an
        isolated temp directory against the reference implementation or spec,
        reporting only verified concrete reproducers alongside rubric findings.
     2. **Adversary B (Analytical / Grammar & Sibling Auditor — fresh frontier
-       internal auditor):** Audits line-by-line against the formal grammar or
-       spec, checks state-space invariants and termination monotonicity,
-       sweeps sibling files, and verifies `code-review`, `git-review`,
-       `atomic-changes`, `daas`, and repository preference hygiene.
+       reviewer from the second non-author family):** Audits line-by-line
+       against the formal grammar or spec, checks state-space invariants and
+       termination monotonicity, sweeps sibling files, and verifies
+       `code-review`, `daas`, and repository preference hygiene (with
+       `git-review` + `atomic-changes` audited in Stage 3 once code converges).
     3. **Identical-tree `CLEAN` stopping rule and strict phase separation:**
        Fix every agreed finding on the unshared branch by accumulating `fixup!`
-       commits while intermediate rounds stay on fast gates + deterministic
-       coverage. **Do not mix commit-stack splitting, reordering, or history
-       rewriting into intermediate review rounds** — during intermediate
-       `fixup!` rounds, reviewers evaluate tree correctness and rubric hygiene
-       on the combined diff (deferring `fixup!` squash and commit-granularity
-       audits until step 5). Exit **only** when both Adversary A and Adversary
-       B (run consecutively or in parallel on the **exact same unchanged
-       tree**) return `VERDICT: CLEAN`. Any code edit resets both verdicts.
+       commits while intermediate rounds stay on fast gates + `rti --fast`.
+       **Do not mix commit-stack splitting, reordering, or history rewriting
+       into intermediate review rounds** — during intermediate `fixup!` rounds,
+       reviewers evaluate tree correctness and rubric hygiene on the combined
+       diff (deferring `fixup!` squash, commit-granularity audits, and full
+       per-commit `rti --coverage --mutate` until Stages 3–4). Exit code review
+       **only** when both Adversary A and Adversary B (run consecutively or in
+       parallel on the **exact same unchanged tree**) return `VERDICT: CLEAN`.
+       Any code edit resets both verdicts.
     4. **Dual circuit breaker and upfront convergence hygiene:** Target
        `<= 1,000` LOC of production changes per PR as a soft vertical-slice
        budget so reviews converge in 1–2 rounds instead of compounding across
