@@ -28,14 +28,46 @@ break ties using the canonical `atomic-changes` transformation-priority verb
 order: `Remove`, `Fix`, `Move`, `Rename`, `Refactor`, `Change`, `Add`,
 `Upgrade`, `Downgrade`.
 
+### Strict bug definition, current-featureset-first discipline, and user-intent gate
+
+Bug hunting, reviews, and dogfooding must never silently expand product scope:
+
+1. **Bug vs. Missing Feature:** A **bug** (`Fix`, Tier 1 or Tier 4) is an
+   **existing** feature that fails to work as intended. Every bug filing must
+   cite the existing feature and the violated contract, living spec, formal
+   invariant, or ratified intent. If a capability was never proposed or
+   promised, its absence is **not** a bug — never file it as a bug task or let
+   it jump ahead of real defects and hardening.
+2. **Resist generic-system stereotypes:** Do not classify a deliberate
+   architectural boundary as a bug merely because conventional systems of a
+   similar category behave differently (for example, declarative workflow or
+   state-machine engines intentionally disallow ad-hoc imperative shortcuts).
+   Judge behavior strictly against the project's own architecture, specs, and
+   ratified user intent.
+3. **Current-featureset-first for end-to-end workflows:** When an end-to-end
+   process hits friction or a gap, push hard to make it work cleanly with the
+   **current featureset** (composition, configuration, existing flags, or
+   fixing a real defect in an existing feature) before proposing any new
+   feature.
+4. **Explicit user-intent gate for new features:** If a genuinely new feature
+   is still required to complete an end-to-end process, classify it honestly as
+   a **Tier 6 feature proposal** (`Add`, never disguised as a bug) and require
+   explicit alignment with user intent before adding it to the tracker or
+   implementing it.
+
 - **Why it is good:** Adding features on top of loose representations and slow
-  feedback loops multiplies future defects. Tightening the feedback loop and
-  shrinking the state space first makes every subsequent feature cheaper and
-  safer.
+  feedback loops multiplies future defects, and misfiling unproposed ideas as
+  "bugs" causes autonomous hunters and workers to drift away from the owner's
+  architecture and inflate maintenance surface without authorization. Tightening
+  the feedback loop and shrinking the state space first makes every authorized
+  feature cheaper and safer.
 
 ## 2. Bug-fix shift-left gate and async bug-to-class fan-out
 
-Before writing code for any bug fix, apply the unified five-rung shift-left
+Before writing code for any bug fix, first confirm the report satisfies §1's
+**strict bug definition** (an existing feature failing an established contract,
+spec, invariant, or ratified intent — not an unproposed feature disguised as a
+bug). Then apply the unified five-rung shift-left
 ladder (`Types → Proofs → Lints → Tests → Prose`, see
 [`verification-and-testing.md`](./verification-and-testing.md) §1) and answer
 two explicit questions:

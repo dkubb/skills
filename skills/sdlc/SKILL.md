@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v10"
+  version: "2026-12-v11"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -246,7 +246,15 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
 - Prioritize work prevention-first (regressions/security/data-loss →
   feedback-loop tightening → representation and proof hardening → remaining
   bugs → refactoring → new features), breaking ties with `atomic-changes` verb
-  order.
+  order. Enforce a strict **Bug vs. Missing Feature** boundary: a **bug** is an
+  **existing** feature that fails to work as intended (against an established
+  spec, contract, invariant, or ratified intent). Missing unproposed
+  capabilities — or differences from an agent's stereotype of how another
+  system works — are **never** bugs and must not enter Tier 1/4 bug queues or
+  silently inflate scope. Work hard to make end-to-end workflows succeed with
+  the **current featureset** first; when a genuinely new feature is still
+  required, classify it honestly as a Tier 6 `Add` proposal and align it with
+  explicit user intent before adding or implementing it.
 - Gate every bug fix on the unified five-rung shift-left ladder
   (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
   editing: *Which leftmost practical rung makes this bug unrepresentable
@@ -312,6 +320,10 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
 - Verification matches the trigger tier honestly: active gates fail non-zero by
   default, planned checks are labeled `planned`, and deterministic tests alone
   reach full execution coverage before mutation testing.
+- Every filed bug cites an existing feature and violated contract/intent
+  (missing unproposed capabilities were never disguised as bugs; end-to-end
+  gaps exhausted the current featureset first and aligned any new feature with
+  explicit user intent).
 - Every confirmed production bug fix evaluated representation tightening,
   updated compiler-enforced callers and obvious same-module twins
   synchronously, and queued an async sibling-sweep task (or closed it with
