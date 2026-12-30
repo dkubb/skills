@@ -459,7 +459,14 @@ maintenance cost:
      `cargo llvm-cov`) and record the substitute explicitly in evidence
      (measuring skipped standalone packages the same way). Re-run affected
      lenses and coverage on the new commit after any fix — an old result never
-     counts for changed code.
+     counts for changed code. **Clean-prefix peel-off (`progressive-refinement`):**
+     when reviewers report findings only in trailing commits and an earlier
+     atomic prefix has zero findings, is independently shippable (passes its
+     own Stage 4 gates and CI without the trailing commits), and stays
+     unchanged during the split, peel that clean prefix off into its own PR and
+     land it immediately **without re-reviewing it** while iterating on the
+     smaller remaining tail (if splitting requires non-trivial edits inside the
+     prefix, re-verify the affected lenses on those edits first).
   3. **History shaping (`atomic-changes` + `git-review`):** Immediately before
      publishing, carve the converged tree into canonical atomic commits,
      assert `PRE_TREE == POST_TREE`, and run the focused `git-review` +
