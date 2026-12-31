@@ -10,10 +10,19 @@ unless changes are requested.
    criticality, maturity, and relevant project constraints. Inspect available
    contracts, callers, tests, and recorded decisions. Ask only when missing
    context materially changes the judgment; otherwise state the uncertainty.
-2. **Select applicable principles.** Scan the [principle index](../SKILL.md),
-   then read the relevant explanations and their linked qualifications. Include
-   dependencies and boundaries the artifact can affect. Do not infer a rule from
-   a summary alone or require every principle to produce a finding.
+2. **Select applicable principles and concrete techniques.** Scan the
+   [principle index](../SKILL.md), then read the relevant explanations and
+   their linked qualifications. When the artifact touches architecture,
+   boundaries, testing, coverage, mutation, simulation, bug fixes, or SDLC
+   gates, also load the matching reference in the companion
+   [SDLC skill](../../sdlc/SKILL.md)
+   ([architectures](../../sdlc/references/architectures.md),
+   [verification and testing](../../sdlc/references/verification-and-testing.md),
+   or [recursive improvement](../../sdlc/references/recursive-improvement.md))
+   to check for concrete patterns, failure modes, and worked examples. Include
+   dependencies and boundaries the artifact can affect. Do not infer a rule
+   from a summary alone or require every principle or technique to produce a
+   finding.
 3. **Look for concrete evidence.** For each relevant principle, ask:
    - When does it apply here?
    - What observed behavior, representable state, dependency, or reasoning burden
@@ -69,7 +78,12 @@ decisions and other applicable requirements.
 Priority orders findings; it does not make a demonstrated violation optional.
 An unresolved factual claim or preference alone does not establish a violation.
 Demonstrably unmet assurance requirements in applicable DAAS guidance are blocking
-violations even when no behavioral defect has been found.
+violations even when no behavioral defect has been found. Concrete techniques
+and preferred architectures from [SDLC](../../sdlc/SKILL.md) block approval
+when they are adopted by the project or when their absence produces a
+demonstrated violation of an applicable DAAS principle; otherwise surface them
+with the specific failure class they prevent, trade-offs, and proportional
+effort so the author or reviewer can decide intentionally.
 
 ## Accepting improvements
 

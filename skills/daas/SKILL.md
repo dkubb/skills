@@ -4,7 +4,7 @@ description: Apply Dan Kubb's engineering judgment to software design, implement
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-10-v2"
+  version: "2026-12-v1"
 triggers:
   - "daas"
   - "dkubb as a skill"
@@ -39,6 +39,12 @@ triggers:
 ## Utilities
 
 - For audits and code reviews, follow the [audit procedure](./references/audit-procedure.md).
+- For concrete preferred architectures, verification and testing techniques
+  (unit, property, 4-axis coverage, mutation, Gherkin-first, deterministic
+  simulation), bug-fix gates, and worked examples that put these principles
+  into practice, load the companion [SDLC skill](../sdlc/SKILL.md) and its
+  applicable references (`architectures.md`, `verification-and-testing.md`,
+  `recursive-improvement.md`).
 - When `code-review` or `git-review` also applies, follow its required checks and
   output order; include principle-based findings within that report, apply the
   audit procedure's approval rule, and still report reviewed scope, checks run,
