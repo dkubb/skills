@@ -462,6 +462,10 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      actions (never floating `latest` / `@main` tags).
   4. If a required tool is unavailable, report the exact missing tool and
      unverified scope instead of claiming the gate passed.
+  5. Prove gate strength with **planted-defect canaries / negative controls**
+     (not only in DST harnesses, but also in coverage, lint, and CI preflight
+     gates) so blind spots such as partial-file coverage or skipped required
+     checks fail loudly instead of silently reporting green.
 - **Commit strategies for unshared task branches** (published `main` always
   meets the `publishable` bar):
   1. **Direct Atomic:** Commit single-verb `atomic-changes` commits as each

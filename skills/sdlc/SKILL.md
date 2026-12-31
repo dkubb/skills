@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v13"
+  version: "2026-12-v14"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -118,7 +118,10 @@ Load only the local references needed for the task:
   specification rebuild drills, tiered gates, Discovery Mode, commit
   strategies, and minimal-DAG merge topology with ancestor-gated CI.
 - [`references/recursive-improvement.md`](./references/recursive-improvement.md)
-  — prevention-first prioritization, sync/async bug-to-class fan-out,
+  — prevention-first prioritization, four-signal defect-convergence tracking
+  (frequency, `S0`–`S3` severity, `caught_at`/`fixed_at` shift-left telemetry,
+  and non-decreasing verified check strength with planted-defect gate
+  canaries), sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, Work Strata (`L4`–`L1`)
   and the full preferences prose union, probe-first flag-and-fix promotion,
   cluster-triggered architecture/proof escalation, verifying every artifact
@@ -258,6 +261,18 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   until a concrete use case blocks intended work, then classify it honestly as
   a Tier 6 `Add` proposal aligned with explicit user intent before adding or
   implementing it.
+- Track **four defect-convergence signals** together so quality actually
+  improves instead of merely hiding failures: (1) **defect frequency** trending
+  down (throttle Tier 6 features and focus on stabilizing the existing
+  featureset without expanding scope whenever bug discovery accelerates),
+  (2) **severity (`S0`–`S3`)** trending down, (3) **catch and fix stages**
+  trending left (`post_merge` → `ci` → `pr_review` → `pre_push` → `pre_commit`
+  → `compile_or_proof`), logging `severity`, `caught_at`, `fixed_at`, and
+  `shift_left_candidate` for **every** defect caught (both pre-merge in session
+  handoffs and post-merge in the task tracker) to bias work leftward and
+  prepare structured telemetry, and (4) **verified check strength** trending up
+  (non-decreasing unit, property, and DST coverage plus planted-defect canaries
+  proving gates and simulators actually detect injected defects).
 - Gate every bug fix on the unified five-rung shift-left ladder
   (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
   editing: *Which leftmost practical rung makes this bug unrepresentable
@@ -332,6 +347,11 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   (missing unproposed capabilities were never disguised as bugs; end-to-end
   gaps exhausted the current featureset first and aligned any new feature with
   explicit user intent).
+- Defect-convergence signals stayed honest: bug discovery spikes throttled
+  Tier 6 feature expansion, every caught defect recorded `severity` (`S0`–`S3`),
+  `caught_at`, `fixed_at`, and `shift_left_candidate` (pre-merge catches in
+  handoffs, post-merge bugs in the task tracker), and unit/property/DST
+  coverage plus planted-defect gate canaries did not weaken.
 - Every confirmed production bug fix evaluated representation tightening,
   updated compiler-enforced callers and obvious same-module twins
   synchronously, and queued an async sibling-sweep task (or closed it with

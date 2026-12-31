@@ -64,6 +64,73 @@ Bug hunting, reviews, and dogfooding must never silently expand product scope:
   the feedback loop and shrinking the state space first makes every authorized
   feature cheaper and safer.
 
+### Four-signal defect-convergence model (frequency, severity, shift-left, and check strength)
+
+A falling bug count only proves the system is getting stronger when all **four
+convergence signals** move in the right direction together:
+
+1. **Frequency trending down (feature-throttling rule):** Track the rate of
+   newly discovered bugs across recent work. When bug discovery accelerates,
+   **de-emphasize Tier 6 new features** and focus on debugging, representation
+   hardening, and stabilizing existing features without expanding scope until
+   the discovery rate stabilizes and falls.
+2. **Severity (`S0`–`S3`) trending down:** Classify every confirmed bug on an
+   explicit four-level severity scale so high-impact failures are never
+   averaged together with cosmetic defects:
+   `S0` (Critical: data loss, silent corruption, secret or credential leak,
+   security boundary bypass, or silent gate false-pass),
+   `S1` (High: broken core workflow, hang, deadlock, crash, or unworkaroundable
+   contract defect on an existing feature),
+   `S2` (Medium: edge-case contract defect with a practical workaround or
+   bounded blast radius), and
+   `S3` (Low: minor diagnostic, ergonomic, or cosmetic defect on an existing
+   feature).
+3. **Catch stage and fix stage trending left (record every catch, not only
+   post-merge):** A task tracker that records mostly post-merge bugs hides
+   pre-merge catches and distorts trend analysis. Track **every** confirmed
+   defect caught during development, verification, review, CI, or after merge
+   with four structured fields (kept internally in session/handoff telemetry
+   until persisted in a telemetry database):
+   `severity` (`S0 | S1 | S2 | S3`),
+   `caught_at` (`compile_or_proof | pre_commit | pre_push | pr_review | ci | post_merge`),
+   `fixed_at` (`pre_commit | pre_push | pr_review | ci | post_merge`), and
+   `shift_left_candidate` (the concrete earlier rung, check, or test that could
+   have caught the defect sooner, or `none` if already caught at the leftmost
+   practical stage). Use this record actively inside each session to bias
+   toward fewer bugs, lower severity, and earlier catches (shifting from
+   `post_merge` and `pr_review` leftward to `pre_push`, `pre_commit`, and
+   `compile_or_proof`).
+4. **Verified check strength trending up (non-decreasing coverage +
+   planted-defect canaries):** Falling bug counts are meaningless if test
+   suites or gates quietly weaken. Keep deterministic unit, property, and DST
+   coverage non-decreasing (never relaxing floors or silently hiding uncovered
+   code) and **test the checks themselves with planted-defect canaries /
+   negative controls** — in both simulation harnesses and build/coverage/CI
+   gates — to prove checks detect real injected defects rather than silently
+   reporting green on partial scope.
+
+- **Why it is good:** Tracking frequency alone rewards weaker checks; tracking
+  post-merge bugs alone hides how well pre-merge gates shift defects left; and
+  counting checks without planted-defect canaries misses silent gate blind
+  spots (such as a coverage gate reporting 100% while inspecting only part of a
+  file or crate).
+- **Concrete example:**
+  - *Good:* A pre-commit coverage run catches an uncovered error branch
+    (`S2`, `caught_at: pre_commit`, `fixed_at: pre_commit`,
+    `shift_left_candidate: none`), while a PR review catches a TOCTOU race
+    (`S1`, `caught_at: pr_review`, `fixed_at: pr_review`,
+    `shift_left_candidate: single-command state read + unit race test`). Both
+    are logged in the handoff, and a planted-defect canary verifies the CI
+    preflight script fails when a bad commit subject is injected.
+  - *Bad:* Celebrates zero new bugs in the task tracker after a week in which
+    coverage was measured on only half the files and four pre-merge review bugs
+    were silently patched without logging where they were caught or what could
+    have caught them before commit.
+- **PR review signal:** Adding Tier 6 features while confirmed `S0`/`S1` bug
+  discovery is climbing; filing a confirmed bug without an `S0`–`S3` severity;
+  claiming a gate protects a boundary without a negative-control or
+  planted-defect test proving it fails when broken.
+
 ## 2. Bug-fix shift-left gate and async bug-to-class fan-out
 
 Before writing code for any bug fix, first confirm the report satisfies §1's
