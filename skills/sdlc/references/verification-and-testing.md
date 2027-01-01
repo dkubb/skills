@@ -484,6 +484,26 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      invariants, and black-box tests, and **clean-room regenerate** the
      `publishable` implementation from those artifacts rather than polishing
      spike shortcuts into `main`.
+- **2-commit characterization-to-fix sequence and mechanical hybrid proof
+  (`old_code + new_test => FAIL`):** For bug fixes, prefer a clean two-commit
+  sequence that keeps every commit gate-green while proving the fix changes
+  observable behavior:
+  1. **Commit 1 (`Add` characterization):** Add passing characterization
+     test(s) in their final test locations pinning the exact current pre-fix
+     behavior `A`. Commit 1 must pass all applicable gates on its own.
+  2. **Commit 2 (`Fix` + assertion flip):** Apply the fix and flip Commit 1's
+     assertions from `A -> B` inside the same commit diff so the behavioral
+     transition is explicit in one diff.
+  3. **Mechanical hybrid check (`old_code + new_test => FAIL`):** Prove the
+     flipped tests genuinely detect the defect by checking out Commit 1's
+     pre-fix production code in an ephemeral checkout, overlaying Commit 2's
+     flipped characterization tests onto it, and verifying those tests fail
+     before Commit 2's fix is applied. For Type-tightening fixes (Rung 1), a
+     compile error under that overlay counts as a valid `FAIL` witness (or
+     verify rejection of the invalid input at the outer boundary constructor).
+  4. **Genealogy in metadata, not ancient merge rails:** Record introducing
+     commit SHA(s) in commit or task-tracking metadata rather than constructing
+     ancient merge rails back to historical commits.
 - **Minimal-DAG merge topology and ancestor-gated pipelined CI:** Keep shared
   history clean and parallelizable across arbitrary base branches
   (`main -> child -> grandchild`):

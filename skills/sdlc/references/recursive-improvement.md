@@ -203,12 +203,20 @@ Split sibling remediation cleanly across a **synchronous** and an
 **asynchronous** boundary so foreground progress never stalls while whole
 defect classes still get closed:
 
-1. **Synchronous instance fix (foreground commit):** Apply the representation
-   tightening (or minimal fix) plus a direct regression test. Update every
-   compiler-enforced caller and any obvious same-file or same-module twin in
-   the same atomic commit, with isolated per-public-function 4-axis coverage
-   (unit suite alone and property suite alone) and 0-survivor mutation checking
-   on `publishable` commits.
+1. **Synchronous instance fix (foreground commit):** Prefer the **2-commit
+   characterization-to-fix sequence**
+   ([`verification-and-testing.md`](./verification-and-testing.md) §8): Commit 1
+   adds passing characterization test(s) in their final test locations pinning
+   exact pre-fix behavior `A` (all gates green), and Commit 2 applies the
+   representation tightening (or structural fix) while flipping Commit 1's
+   assertions from `A -> B` in the same diff. Mechanically prove
+   `old_code + new_test => FAIL` by overlaying Commit 2's flipped tests onto
+   Commit 1's pre-fix production code in an ephemeral checkout, and record
+   introducing commit SHAs in commit or tracking metadata rather than building
+   ancient merge rails. Update every compiler-enforced caller and any obvious
+   same-file or same-module twin in the fix commit, with isolated
+   per-public-function 4-axis coverage (unit suite alone and property suite
+   alone) and 0-survivor mutation checking on `publishable` commits.
 2. **Asynchronous bug-to-class fan-out (non-blocking task):** Immediately
    register a decoupled sibling-sweep task in the task tracker for **every
    confirmed production bug**, under the default presumption that siblings

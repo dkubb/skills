@@ -116,7 +116,9 @@ Load only the local references needed for the task:
   `rti`), Gherkin-first STE specs, deterministic simulation testing (DST) with
   planted-defect canaries and standing-hunter authority gates, clean-room
   specification rebuild drills, tiered gates, Discovery Mode, commit
-  strategies, and minimal-DAG merge topology with ancestor-gated CI.
+  strategies (including the 2-commit characterization-to-fix sequence with
+  mechanical `old_code + new_test => FAIL` hybrid checks), and minimal-DAG
+  merge topology with ancestor-gated CI.
 - [`references/recursive-improvement.md`](./references/recursive-improvement.md)
   — prevention-first prioritization, four-signal defect-convergence tracking
   (frequency, `S0`–`S3` severity, `caught_at`/`fixed_at` shift-left telemetry,
@@ -300,11 +302,16 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   two questions before editing any bug fix: *Which leftmost practical rung
   makes this bug unrepresentable (Types or Proofs) or blocks it workspace-wide
   and reliably catches it (Lints, Tests, or residual Prose)?* and *What twin
-  stores, readers, or callers share the same invariant?* Fix compiler-enforced
-  callers and obvious same-module twins synchronously with the instance fix,
-  and immediately queue a decoupled async sibling-sweep task for every
-  confirmed production bug (with a fast `<5 min` structural disprove exit) so
-  foreground work never stalls.
+  stores, readers, or callers share the same invariant?* Prefer the **2-commit
+  characterization-to-fix sequence** (Commit 1 adds passing characterization
+  tests in final locations pinning pre-fix behavior `A`, Commit 2 applies the
+  fix and flips `A -> B` in one diff, a mechanical hybrid check proves
+  `old_code + new_test => FAIL` in an ephemeral checkout, and introducing SHAs
+  live in commit or tracking metadata rather than ancient merge rails). Fix
+  compiler-enforced callers and obvious same-module twins synchronously with
+  the instance fix, and immediately queue a decoupled async sibling-sweep task
+  for every confirmed production bug (with a fast `<5 min` structural disprove
+  exit) so foreground work never stalls.
 - Before building permanent native AST checkers, run a quick disposable
   structural probe (such as `ast-grep`) backtested at `<fix-commit>~1` to
   confirm real siblings exist. Run durable rules check-only (blocking) in
@@ -381,10 +388,12 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   the Universal Finding-to-Ladder Gate before patching (recording a one-line
   Ladder Decision when landing right of Types/Proofs, respecting the
   pure-vs-boundary guardrail, and obeying the Second-Patch Leftward Jump).
-  Confirmed production bug fixes updated compiler-enforced callers and obvious
-  same-module twins synchronously and queued an async sibling-sweep task (or
-  closed it with fast-disprove structural query evidence), and candidate checks
-  and auto-fixes were empirically backtested at `<fix-commit>~1` before
+  Confirmed production bug fixes preferred the 2-commit characterization-to-fix
+  sequence (`A -> B` flip with mechanical `old_code + new_test => FAIL` check
+  and introducing-SHA genealogy in metadata), updated compiler-enforced callers
+  and obvious same-module twins synchronously, and queued an async sibling-sweep
+  task (or closed it with fast-disprove structural query evidence). Candidate
+  checks and auto-fixes were empirically backtested at `<fix-commit>~1` before
   promotion.
 - Recurring bug clusters (`>= 2` siblings, review-round recurrences, or lint
   exclusions) triggered architecture/proof escalation rather than continued
