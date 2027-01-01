@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v15"
+  version: "2026-12-v16"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -129,7 +129,8 @@ Load only the local references needed for the task:
   fast-canary execution, universal finding-to-ladder gating across bug fixes
   and Stage 2 reviews, sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, Work Strata (`L4`–`L1`)
-  and the full preferences prose union, probe-first flag-and-fix promotion,
+  and the full preferences prose union, immediate "as-if" manual practice
+  before dogfood-driven automation, probe-first flag-and-fix promotion,
   cluster-triggered architecture/proof escalation, verifying every artifact
   class, current-state-only documentation (no ADRs or historical snapshots in
   `main`), externalized Draft-PR, CI-first, and inline `gh-review` thread
@@ -374,9 +375,12 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   constraint provenance (`stratum`, `origin_task`, `enforcement_owner`, active
   vs. `planned`, and `Revisit when:`), stratify worker context by Work Stratum
   (`L4`–`L1`) while keeping the full preferences prose union
-  (`Deterministic Tools ∪ Residual Prose`) human-auditable, promote recurring
-  rules up the enforcement ladder through staged adoption, verify every
-  artifact class, and prune rules that stop paying rent.
+  (`Deterministic Tools ∪ Residual Prose`) human-auditable, adopt newly
+  identified sound practices immediately at the Prose/manual rung ("as-if" the
+  tool exists) and use real dogfooding friction across live PRs to refine the
+  specification before shifting them leftward into deterministic tools, lints,
+  and types, promote recurring rules up the enforcement ladder through staged
+  adoption, verify every artifact class, and prune rules that stop paying rent.
 
 ## Validation Checklist
 
@@ -423,6 +427,7 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   resolution of all addressed threads before Stage 3 normalization.
 - Product commits and SDLC/policy commits remain separate, checked-in docs
   describe only current state (with planned state only in the task tracker
-  and history in Git — no ADRs or stale historical snapshots), and every
-  promoted rule carries provenance, an enforcement owner, and a revisit
-  condition.
+  and history in Git — no ADRs or stale historical snapshots), newly adopted
+  sound practices start immediately at the Prose/manual rung ("as-if" the tool
+  exists) before dogfood-driven automation, and every promoted rule carries
+  provenance, an enforcement owner, and a revisit condition.

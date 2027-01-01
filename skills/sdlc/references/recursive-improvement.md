@@ -354,6 +354,34 @@ to the strongest practical rung that earns its cost:
    right direction until a leftward rung can own the rule (at which point
    graduate it out of residual prose).
 
+### Adopt immediately ("as-if" the tool exists), then automate from dogfood friction
+
+The moment a sound engineering practice is identified, start practicing it
+immediately at the Prose or manual rung **as if its supporting automation
+already existed**. Never wait for a script, lint, or workflow tool to be built
+before gaining the benefit of a better habit.
+
+1. **Practice first at the Prose/manual rung:** Apply the discipline right away
+   on live pull requests using existing manual steps and clear checklists.
+   Preserve Gate Honesty while doing so: practice the habit manually while
+   marking any unbuilt supporting automation explicitly as `planned` rather
+   than documenting it as active.
+2. **Refine the real specification from dogfood friction:** Observe where
+   manual execution breaks down, creates friction, or exposes edge cases across
+   real PRs. Let that lived evidence sharpen the tool's true contract before
+   writing automation.
+3. **Shift leftward once validated:** Promote the battle-tested practice
+   leftward into deterministic tools, lints, proofs, or types so the check
+   becomes effortless and impossible to forget.
+
+- **Why it is good:** Practicing immediately delivers engineering gains from
+  day one and prevents building speculative automation around untested
+  assumptions. Dogfooding across live PRs reveals the minimal mechanism that
+  actually earns its maintenance cost.
+- **PR review signal:** Deferring an agreed engineering discipline "until the
+  automation exists", or building custom workflow tooling before exercising the
+  practice manually across real PRs.
+
 ### Probe-first flag-and-fix promotion pipeline
 
 Do not invest upfront engineering effort building a permanent custom AST
