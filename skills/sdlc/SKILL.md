@@ -122,7 +122,8 @@ Load only the local references needed for the task:
   (frequency, `S0`–`S3` severity, `caught_at`/`fixed_at` shift-left telemetry,
   and non-decreasing verified check strength with planted-defect gate
   canaries), the weakness ledger (fault-witness burn-down queue) and parallel
-  fast-canary execution, sync/async bug-to-class fan-out,
+  fast-canary execution, universal finding-to-ladder gating across bug fixes
+  and Stage 2 reviews, sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, Work Strata (`L4`–`L1`)
   and the full preferences prose union, probe-first flag-and-fix promotion,
   cluster-triggered architecture/proof escalation, verifying every artifact
@@ -282,15 +283,28 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   parallel fast-canary CI job wired to fail-fast cancellation, and retire a
   ledger entry **only** when an automated type, proof, lint, or permanent check
   prevents the entire failure class.
-- Gate every bug fix on the unified five-rung shift-left ladder
-  (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
-  editing: *Which leftmost practical rung makes this bug unrepresentable
-  (Types or Proofs) or blocks it workspace-wide and reliably catches it (Lints,
-  Tests, or residual Prose)?* and *What twin stores, readers, or callers share
-  the same invariant?* Fix compiler-enforced callers and obvious same-module
-  twins synchronously with the instance fix, and immediately queue a decoupled
-  async sibling-sweep task for every confirmed production bug (with a fast
-  `<5 min` structural disprove exit) so foreground work never stalls.
+- Gate every bug fix **and every Stage 2 review finding** on the unified
+  five-rung shift-left ladder (`Types → Proofs → Lints → Tests → Prose`) before
+  editing: require structured review findings
+  `(file, line or scope, provenance [diff-introduced | inherited], consequence, leftmost prevention rung, structural fix)`
+  rather than `"minimal fix"`, run an offensive shift-left
+  audit lens bounded by a **pure-vs-boundary guardrail** (invariant-bearing
+  types/proofs only for pure domain invariants, state transitions, parsers, and
+  cross-field contracts, never formal proofs over raw
+  OS/filesystem/subprocess/network I/O or external untyped ASTs), record a
+  one-line **Ladder Decision** in the review thread reply whenever a code or
+  invariant fix lands right of Types/Proofs, enforce the **Second-Patch
+  Leftward Jump** (forbidding a second local `if`-branch in a state machine,
+  parser, or guard patched in an earlier round), and defer mechanical
+  test-mutant grinding to Stage 4 isolated tools. Answer
+  two questions before editing any bug fix: *Which leftmost practical rung
+  makes this bug unrepresentable (Types or Proofs) or blocks it workspace-wide
+  and reliably catches it (Lints, Tests, or residual Prose)?* and *What twin
+  stores, readers, or callers share the same invariant?* Fix compiler-enforced
+  callers and obvious same-module twins synchronously with the instance fix,
+  and immediately queue a decoupled async sibling-sweep task for every
+  confirmed production bug (with a fast `<5 min` structural disprove exit) so
+  foreground work never stalls.
 - Before building permanent native AST checkers, run a quick disposable
   structural probe (such as `ast-grep`) backtested at `<fix-commit>~1` to
   confirm real siblings exist. Run durable rules check-only (blocking) in
@@ -363,11 +377,15 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   plus planted-defect gate canaries did not weaken, and every bug or CI failure
   entered the weakness ledger as a fast executable witness retired only once an
   automated mechanism prevents the entire class.
-- Every confirmed production bug fix evaluated representation tightening,
-  updated compiler-enforced callers and obvious same-module twins
-  synchronously, and queued an async sibling-sweep task (or closed it with
-  fast-disprove structural query evidence); candidate checks and auto-fixes
-  were empirically backtested at `<fix-commit>~1` before promotion.
+- Every confirmed production bug fix and every Stage 2 review finding passed
+  the Universal Finding-to-Ladder Gate before patching (recording a one-line
+  Ladder Decision when landing right of Types/Proofs, respecting the
+  pure-vs-boundary guardrail, and obeying the Second-Patch Leftward Jump).
+  Confirmed production bug fixes updated compiler-enforced callers and obvious
+  same-module twins synchronously and queued an async sibling-sweep task (or
+  closed it with fast-disprove structural query evidence), and candidate checks
+  and auto-fixes were empirically backtested at `<fix-commit>~1` before
+  promotion.
 - Recurring bug clusters (`>= 2` siblings, review-round recurrences, or lint
   exclusions) triggered architecture/proof escalation rather than continued
   point-patching; all non-trivial `publishable` PRs passed pre-finalization

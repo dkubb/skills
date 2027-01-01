@@ -180,12 +180,14 @@ known unprevented weaknesses in the system.
 
 ## 2. Bug-fix shift-left gate and async bug-to-class fan-out
 
-Before writing code for any bug fix, first confirm the report satisfies §1's
-**strict bug definition** (an existing feature failing an established contract,
-spec, invariant, or ratified intent — not an unproposed feature disguised as a
-bug). Then apply the unified five-rung shift-left
-ladder (`Types → Proofs → Lints → Tests → Prose`, see
-[`verification-and-testing.md`](./verification-and-testing.md) §1) and answer
+Apply the unified five-rung shift-left ladder
+(`Types → Proofs → Lints → Tests → Prose`, see
+[`verification-and-testing.md`](./verification-and-testing.md) §1) universally:
+gate both initial bug fixes and every Stage 2 review finding before patching
+(see Section 8 for Stage 2 finding-to-ladder rules). Before writing code for
+any bug fix, first confirm the report satisfies §1's **strict bug definition**
+(an existing feature failing an established contract, spec, invariant, or
+ratified intent — not an unproposed feature disguised as a bug). Then answer
 two explicit questions:
 
 1. **Shift-left question:** *Which leftmost practical rung makes this bug
@@ -552,7 +554,10 @@ maintenance cost:
      without burning full coverage/mutation cycles or carving atomic commits
      prematurely).
   2. **Focused code/spec/scope review + parallel independent checks ("other two"
-     model families):** Start every independent check (`rti --coverage` without
+     model families):** Run every Stage 2 review through the **Universal
+     Finding-to-Ladder Gate** below so review findings eliminate whole failure
+     classes rather than accumulating point patches. Start every independent
+     check (`rti --coverage` without
      `--mutate`, end-to-end probes, DST seed windows) as soon as its input
      commit exists, **in parallel** with the focused single-skill read-only LLM
      review lenses on the exact same pinned revision — local machine load is no
@@ -663,6 +668,43 @@ maintenance cost:
     `atomic-changes` rubrics from the review prompt; or declaring a parser,
     proc-macro, or kernel-seam rewrite complete without both empirical
     counterexample probing and formal grammar/sibling parity.
+- **Universal Finding-to-Ladder Gate (every Stage 2 review finding):** Apply
+  the five-rung shift-left ladder (`Types → Proofs → Lints → Tests → Prose`)
+  not only to initial bug fixes, but to every Stage 2 review finding before
+  patching:
+  1. **Structured finding shape (replace `"minimal fix"`):** Every Stage 2
+     reviewer finding must report
+     `(file, line or scope, provenance [diff-introduced | inherited], consequence, leftmost prevention rung [Types → Proofs → Lints → Tests → Prose], structural fix)`
+     instead of proposing a `"minimal fix"`. Never fabricate an inline line
+     number for a file-level or PR-wide concern, and route out-of-scope
+     `inherited` findings to the task tracker (fixing them in-PR only when
+     directly coupled to the changed surface).
+  2. **Offensive shift-left audit lens with pure-vs-boundary guardrail:**
+     Alongside hunting defects, actively audit new or modified structs, enums,
+     `bool` and `Option` pairs, raw primitives, cross-field runtime `if`
+     checks, and pure helpers for invariants that can promote leftward into
+     Types or Proofs. Enforce a mandatory **pure-vs-boundary guardrail**: keep
+     wrapping untrusted outer inputs into boundary Types, and propose
+     invariant-bearing Types or Proofs only for pure domain invariants, state
+     transitions, parsers, and cross-field contracts. Never demand formal
+     proofs over raw OS, filesystem, subprocess, or network I/O, or over
+     external untyped ASTs.
+  3. **One-line Ladder Decision (burden of proof on rightward rungs):** Before
+     patching any finding class, record a one-line **Ladder Decision** in the
+     review thread reply (or review handoff when reviewing locally). For code,
+     behavioral, and invariant finding classes that do not land at Types or
+     Proofs, state in one sentence why Types or Proofs cannot eliminate that
+     failure class without regressions (purely structural or API-misuse classes
+     skip Proofs to land on Types or Lints, and doc-only findings remain at
+     Prose).
+  4. **Second-Patch Leftward Jump:** A second defect in the same state machine,
+     parser, or guard already patched in an earlier round forbids adding
+     another local `if`-branch. Move at least one rung leftward on the ladder
+     or trip Section 6 escalation immediately.
+  5. **Stage 2 design focus vs. Stage 4 mechanical grinding:** Keep Stage 2
+     review focused on design, invariants, and whole-class elimination. Defer
+     mechanical test-mutant grinding to Stage 4 isolated coverage and mutation
+     tools.
 - **Parent Q&A as a durable-context sensor:** Whenever a fresh subagent must
   ask a clarifying question to proceed, answer concisely to unblock **and**
   fold the missing invariant, glossary term, or decision back into durable
