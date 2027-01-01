@@ -88,6 +88,8 @@ Compose focused skills for their owned methods instead of duplicating them:
   adversarial witness review.
 - [code-review](../code-review/SKILL.md) — BCP 14 diff-review protocol and
   per-language rules.
+- [gh-review](../gh-review/SKILL.md) — inline pull-request review comments,
+  Conventional Comments formatting, thread replies, and thread resolution.
 - [atomic-changes](../atomic-changes/SKILL.md),
   [git-review](../git-review/SKILL.md), and
   [progressive-refinement](../progressive-refinement/SKILL.md) — single-verb
@@ -130,7 +132,9 @@ Load only the local references needed for the task:
   and the full preferences prose union, probe-first flag-and-fix promotion,
   cluster-triggered architecture/proof escalation, verifying every artifact
   class, current-state-only documentation (no ADRs or historical snapshots in
-  `main`), dual-adversarial convergence, and anti-self-grading loops.
+  `main`), externalized Draft-PR, CI-first, and inline `gh-review` thread
+  workflows with humans-first PR writing, dual-adversarial convergence, and
+  anti-self-grading loops.
 - [`references/symbiote-convergence.md`](./references/symbiote-convergence.md)
   — mapping between this portable skill and project-specific `symbiote-sdlc`
   bindings to guide convergence without losing invariants.
@@ -147,8 +151,9 @@ Load only the local references needed for the task:
   3. Formal boundary laws and proofs.
   4. Implementation, types, tests, and recorded execution evidence.
 - Scale rigor to criticality, declared maturity (`provisional` exploration
-  such as an unshared spike, `[WIP]` checkpoint, or draft PR vs. `publishable`
-  code ready for merge or release), and adopted project tooling. When using a
+  such as an unshared spike, `[WIP]` checkpoint, or exploratory draft PR vs.
+  `publishable` code ready for Stage 2 review, merge, or release), and adopted
+  project tooling. When using a
   `provisional` **Discovery Mode** spike, extract its discovered contracts,
   invariants, and tests and regenerate the `publishable` implementation cleanly
   rather than letting spike shortcuts harden into `main`. Apply preferred
@@ -347,6 +352,17 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
     bug-hunter reproducer + task PRs, purely mechanical typo fixes, and
     `provisional` spikes rely on mechanical gates rather than adversarial
     review.
+- Open a **Draft PR early** with a humans-first storytelling description
+  (linear narrative: problem before, then change, then key design trade-offs,
+  with zero ephemeral session leakage and without duplicating metadata already
+  tracked in VCS commits, CI checks, or task ledgers) so remote CI runs in
+  parallel with Stage 2 cross-model review. Publish deduplicated review
+  findings inline via `gh-review` (`Conventional Comments`, uniform `Round N`
+  summaries, `COMMENT` fallback on self-authored PRs), address findings in
+  follow-up commits during review to preserve thread anchors, reply with each
+  fix commit SHA, resolve all addressed threads, cancel superseded CI runs on
+  local blockers, and normalize to clean atomic commits in Stage 3 while
+  preserving the full PR conversation audit trail.
 - Keep every checked-in prose document on `main` describing **only current
   state (`now`)** and confine planned work solely to the authoritative task
   tracker; never keep ADRs, dated audit snapshots, or resolved migration or
@@ -401,7 +417,10 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   adversarial cross-model rubric review (everyday tier for ordinary changes;
   frontier-tier back-to-back dual-adversarial `CLEAN` convergence with
   unshared-branch `PRE_TREE == POST_TREE` normalization for high-criticality
-  surfaces).
+  surfaces), externalizing cross-model review into an early Draft PR with a
+  humans-first storytelling description, parallel CI (cancelling superseded runs
+  on local blockers), inline `gh-review` threads, fix-SHA replies, and
+  resolution of all addressed threads before Stage 3 normalization.
 - Product commits and SDLC/policy commits remain separate, checked-in docs
   describe only current state (with planned state only in the task tracker
   and history in Git — no ADRs or stale historical snapshots), and every

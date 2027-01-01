@@ -535,10 +535,14 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      (never piling fix-up commits on top of a failing commit), reduce diff
      size, or normalize `[WIP]`/`fixup!` checkpoints into atomic commits.
      Prevent unnormalized `[WIP]`, `fixup!`, `squash!`, or `amend!` commits
-     from wasting CI builds with layered fast guards: a millisecond local
-     `pre-push` hook and push-tool check before anything leaves the machine,
-     backed by a fast zero-build CI `preflight` job (`needs: preflight`) that
-     fails in seconds before spinning up heavy test or coverage runners.
+     from wasting ready-for-review CI builds with layered fast guards: a
+     millisecond local `pre-push` hook and push-tool check before anything
+     leaves the machine on non-draft pushes, backed by a fast zero-build CI
+     `preflight` job (`needs: preflight`) that fails in seconds before spinning
+     up heavy test or coverage runners (Stage 2 Draft PRs use regular follow-up
+     commits to preserve forge thread anchors while running remote CI in
+     parallel, then normalize into atomic commits in Stage 3 before marking the
+     PR ready for review).
      Pair preflight with the **weakness ledger and parallel fast-canary**
      ([`recursive-improvement.md`](./recursive-improvement.md) §1): bake
      witnesses of recent bugs and CI failures into early foundation checks and

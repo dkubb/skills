@@ -713,6 +713,38 @@ maintenance cost:
      review focused on design, invariants, and whole-class elimination. Defer
      mechanical test-mutant grinding to Stage 4 isolated coverage and mutation
      tools.
+- **Externalized Draft-PR, CI-first, and inline `gh-review` thread workflow:**
+  Keep cross-model review visible and run remote CI in parallel with Stage 2
+  instead of hiding review rounds in local chat:
+  1. **Early Draft PR and humans-first storytelling description:** Open a Draft
+     PR early and keep it in Draft throughout Stage 2 so remote CI executes in
+     parallel with cross-model review without signaling readiness for merge.
+     Write the PR description for humans first and agents second as a clean
+     linear narrative: problem before, then what changed, then key design
+     trade-offs. Exclude ephemeral session leakage (never mention `Choice 1`,
+     `Option B`, third-person references to the PR author, or unpushed draft
+     notes) and avoid duplicating metadata already tracked in VCS commits, CI
+     checks, or task ledgers unless it directly helps a human reader.
+  2. **Deduplicated inline `gh-review` threads:** Deduplicate cross-model
+     review findings and publish them inline via
+     [gh-review](../../gh-review/SKILL.md) using `Conventional Comments`. Title
+     review-round summaries uniformly as `Round N` without redundant prefix
+     labels. When the forge rejects `REQUEST_CHANGES` on self-authored PRs
+     (until dedicated reviewer accounts exist), fall back to the `COMMENT`
+     review event.
+  3. **Anchor-preserving remediation, thread resolution, and CI cancellation:**
+     Address Stage 2 findings in follow-up commits during review (avoiding
+     mid-review force-pushes and avoiding `[WIP]`/`fixup!` subject prefixes on
+     pushed Draft-PR commits when CI preflight blocks them) so forge thread
+     anchors stay intact while remote CI keeps running. Reply on every
+     addressed thread with the fix commit SHA and resolve all addressed threads
+     (backed by repository conversation-resolution rules). Cancel superseded CI
+     runs immediately whenever a local blocker invalidates an in-flight build.
+  4. **Stage 3 atomic normalization with intact audit trail:** Once code
+     converges, normalize the unshared branch into clean atomic commits in
+     Stage 3 (`PRE_TREE == POST_TREE`) before marking the PR ready for review.
+     Pre-normalization fix SHAs on resolved Stage 2 threads remain valid review
+     audit history alongside the Stage 3 `PRE_TREE == POST_TREE` record.
 - **Parent Q&A as a durable-context sensor:** Whenever a fresh subagent must
   ask a clarifying question to proceed, answer concisely to unblock **and**
   fold the missing invariant, glossary term, or decision back into durable
