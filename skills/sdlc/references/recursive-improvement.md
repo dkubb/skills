@@ -131,6 +131,53 @@ convergence signals** move in the right direction together:
   claiming a gate protects a boundary without a negative-control or
   planted-defect test proving it fails when broken.
 
+### Weakness ledger (fault-witness burn-down queue) and parallel fast-canary
+
+Whenever a bug is found or CI fails, write the smallest executable witness that
+exposes that exact failure as soon as possible. Together, active witnesses form
+a **weakness ledger** — an explicit, continuously burned-down inventory of
+known unprevented weaknesses in the system.
+
+- **Five witness shapes:**
+  1. **Characterization witness:** Pins current observable behavior until
+     backfilled into permanent unit, property, or integration coverage.
+  2. **Should-fail-but-passes / expected-failure contract:** Proves an invalid
+     input, weakened invariant, or missing guard currently slips through
+     (explicitly expected to fail until fixed).
+  3. **Should-pass-but-fails regression witness:** Reproduces a broken contract
+     that must pass.
+  4. **Lint or forbidden-match witness:** A static lint that must pass or a
+     structural pattern match that must be rejected.
+  5. **Deterministic timing or interleaving witness:** Executes a currently
+     possible bad schedule or race as a failing test until types and formal
+     proofs make that interleaving unrepresentable.
+- **Temporal locality and parallel fast-fail execution:** Anything that failed
+  before is more likely to fail again. Bake recurring failure witnesses
+  directly into the **foundation check** and early CI so they fail in seconds
+  rather than after a full build:
+  - Run zero-build or sub-10s witnesses (lints, forbidden matches, structural
+    verifiers) in the CI preflight gate and local foundation check before heavy
+    jobs start.
+  - Run compiled fault-witness tests either before heavy CI or — preferably —
+    in a **parallel fast-canary job** alongside longer CI and coverage jobs
+    wired to **fail-fast cancellation**, preserving full fan-out speed on green
+    runs while aborting slow builds within seconds when a known-recent failure
+    class recurs.
+- **Continuous burn-down and strict retirement rule:** Treat the active witness
+  set as a burn-down queue whose size trends toward zero. **Never remove a
+  witness solely because a one-off patch made it pass.** Retire a ledger entry
+  only when an **automated prevention mechanism eliminates that entire class of
+  problem** (types and formal proofs making the invalid state or timing
+  impossible, or a permanent compiler lint, structural verifier, or full-suite
+  invariant).
+- **Why it is good:** Every escaped defect immediately makes the next feedback
+  loop faster and turns vague "known issues" into an executable ledger that
+  cannot silently rot or disappear until structurally prevented.
+- **PR review signal:** Closing a bug or CI failure without adding a fast
+  executable witness; deleting a characterization, expected-failure, or
+  timing witness before an automated type, proof, lint, or permanent test
+  prevents the entire failure class.
+
 ## 2. Bug-fix shift-left gate and async bug-to-class fan-out
 
 Before writing code for any bug fix, first confirm the report satisfies §1's

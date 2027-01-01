@@ -9,7 +9,7 @@ description: >-
 compatibility: Unified agent skills CLI
 metadata:
   author: dkubb
-  version: "2026-12-v14"
+  version: "2026-12-v15"
 triggers:
   - "sdlc"
   - "dan's sdlc"
@@ -121,7 +121,8 @@ Load only the local references needed for the task:
   — prevention-first prioritization, four-signal defect-convergence tracking
   (frequency, `S0`–`S3` severity, `caught_at`/`fixed_at` shift-left telemetry,
   and non-decreasing verified check strength with planted-defect gate
-  canaries), sync/async bug-to-class fan-out,
+  canaries), the weakness ledger (fault-witness burn-down queue) and parallel
+  fast-canary execution, sync/async bug-to-class fan-out,
   `<fix-commit>~1` backtesting, constraint provenance, Work Strata (`L4`–`L1`)
   and the full preferences prose union, probe-first flag-and-fix promotion,
   cluster-triggered architecture/proof escalation, verifying every artifact
@@ -273,6 +274,14 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
   prepare structured telemetry, and (4) **verified check strength** trending up
   (non-decreasing unit, property, and DST coverage plus planted-defect canaries
   proving gates and simulators actually detect injected defects).
+- Maintain a **weakness ledger (fault-witness burn-down queue)** across bugs
+  and CI failures: write the narrowest executable witness ASAP (characterization,
+  should-fail-but-passes / expected-failure contract, should-pass-but-fails
+  regression, lint/forbidden-match, or deterministic timing/interleaving
+  witness), run recent-failure witnesses early in foundation checks and in a
+  parallel fast-canary CI job wired to fail-fast cancellation, and retire a
+  ledger entry **only** when an automated type, proof, lint, or permanent check
+  prevents the entire failure class.
 - Gate every bug fix on the unified five-rung shift-left ladder
   (`Types → Proofs → Lints → Tests → Prose`) by answering two questions before
   editing: *Which leftmost practical rung makes this bug unrepresentable
@@ -350,8 +359,10 @@ Load [`references/recursive-improvement.md`](./references/recursive-improvement.
 - Defect-convergence signals stayed honest: bug discovery spikes throttled
   Tier 6 feature expansion, every caught defect recorded `severity` (`S0`–`S3`),
   `caught_at`, `fixed_at`, and `shift_left_candidate` (pre-merge catches in
-  handoffs, post-merge bugs in the task tracker), and unit/property/DST
-  coverage plus planted-defect gate canaries did not weaken.
+  handoffs, post-merge bugs in the task tracker), unit/property/DST coverage
+  plus planted-defect gate canaries did not weaken, and every bug or CI failure
+  entered the weakness ledger as a fast executable witness retired only once an
+  automated mechanism prevents the entire class.
 - Every confirmed production bug fix evaluated representation tightening,
   updated compiler-enforced callers and obvious same-module twins
   synchronously, and queued an async sibling-sweep task (or closed it with

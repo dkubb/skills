@@ -519,6 +519,13 @@ Match verification depth to the lifecycle trigger so inner loops stay fast
      `pre-push` hook and push-tool check before anything leaves the machine,
      backed by a fast zero-build CI `preflight` job (`needs: preflight`) that
      fails in seconds before spinning up heavy test or coverage runners.
+     Pair preflight with the **weakness ledger and parallel fast-canary**
+     ([`recursive-improvement.md`](./recursive-improvement.md) §1): bake
+     witnesses of recent bugs and CI failures into early foundation checks and
+     a parallel fast-canary job wired to fail-fast cancellation so recurring
+     failure classes abort slow builds in seconds without giving up fan-out on
+     green runs, retiring each witness only when an automated type, proof,
+     lint, or permanent check eliminates the whole class.
   5. **Ancestor-gated pipelined CI:** Forbid pushing new commits while a
      parent commit's build (an earlier commit on the branch or an unmerged
      upstream base) is failing; permit pushing while a parent build is still
